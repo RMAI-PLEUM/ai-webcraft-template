@@ -1,0 +1,48 @@
+{
+  "code": "D3",
+  "family": {
+    "id": "D",
+    "name": "แกลเลอรี",
+    "description": "ภาพนำ เลือกดูด้วยรูป กรองตามหมวด",
+    "bestFor": "คอร์สงานฝีมือ ภาพถ่าย อาหาร งานออกแบบ"
+  },
+  "variant": {
+    "id": "3",
+    "name": "ลุคบุ๊ก",
+    "description": "สไลด์เต็มจอทีละคอร์ส เลื่อนด้วยลูกศรหรือคีย์บอร์ด"
+  },
+  "structure": {
+    "nav": "hidden",
+    "hero": "none",
+    "card": "landscape",
+    "grid": "slides",
+    "lessons": "grid",
+    "progress": "page"
+  },
+  "tokens": {
+    "fontFamily": "Noto Serif Thai",
+    "fontStylesheet": "https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@400;500;600;700&display=swap",
+    "radius": "14px",
+    "scheme": "light",
+    "light": {
+      "page": "#efe6d8",
+      "surface": "#f7f1e7",
+      "ink": "#2a2a1f",
+      "muted": "#68655a",
+      "line": "#d1cabc",
+      "soft": "#e0dac7",
+      "accent": "#5b6b2f",
+      "accentInk": "#ffffff"
+    },
+    "dark": {
+      "page": "#1b1b14",
+      "surface": "#292922",
+      "ink": "#f4f1ec",
+      "muted": "#a2a09a",
+      "line": "#3b3b35",
+      "soft": "#303029",
+      "accent": "#8c976d",
+      "accentInk": "#111111"
+    }
+  }
+}

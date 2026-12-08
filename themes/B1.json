@@ -1,0 +1,48 @@
+{
+  "code": "B1",
+  "family": {
+    "id": "B",
+    "name": "ตัวตนเป็นจุดเด่น",
+    "description": "เจ้าของแบรนด์เป็นจุดเด่น ดูพรีเมียมแบบนิตยสาร",
+    "bestFor": "คนที่ชื่อและตัวตนเป็นจุดขาย คอร์สทักษะพรีเมียม"
+  },
+  "variant": {
+    "id": "1",
+    "name": "ภาพยนตร์",
+    "description": "ภาพเจ้าของแบรนด์ใหญ่ด้านขวา ชื่อคลาสตัวใหญ่ด้านซ้าย"
+  },
+  "structure": {
+    "nav": "top",
+    "hero": "split",
+    "card": "row",
+    "grid": "rows",
+    "lessons": "chapters",
+    "progress": "bar"
+  },
+  "tokens": {
+    "fontFamily": "Noto Serif Thai",
+    "fontStylesheet": "https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@400;500;600;700&display=swap",
+    "radius": "4px",
+    "scheme": "dark",
+    "light": {
+      "page": "#f6f5f3",
+      "surface": "#ffffff",
+      "ink": "#17171a",
+      "muted": "#6e6e6f",
+      "line": "#d5d4d2",
+      "soft": "#ebe7e0",
+      "accent": "#836b31",
+      "accentInk": "#ffffff"
+    },
+    "dark": {
+      "page": "#111111",
+      "surface": "#1f1f1f",
+      "ink": "#f4f1ec",
+      "muted": "#9e9c99",
+      "line": "#323232",
+      "soft": "#262626",
+      "accent": "#c9a44c",
+      "accentInk": "#111111"
+    }
+  }
+}

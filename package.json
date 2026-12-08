@@ -1,0 +1,41 @@
+{
+  "name": "course-shop-lms",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.19.0",
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "build": "pnpm -r --if-present build",
+    "build:demo": "pnpm --filter @lms/web build:demo",
+    "deploy:demo": "pnpm build:demo && pnpm --filter @lms/worker deploy:demo",
+    "ci": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
+    "dev": "concurrently --kill-others --names worker,web --prefix-colors blue,green \"pnpm --filter @lms/worker dev\" \"pnpm --filter @lms/web dev\"",
+    "db:migrate:local": "pnpm --filter @lms/worker db:migrate:local",
+    "db:migrations:list:local": "pnpm --filter @lms/worker db:migrations:list:local",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "media:optimize": "zsh scripts/optimize-course-video.sh",
+    "seed:sample": "node scripts/sample-data/seed-local.mjs",
+    "seed:demo": "node scripts/sample-data/seed-local.mjs --demo",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "pnpm -r --if-present typecheck"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@types/node": "24.13.5",
+    "concurrently": "10.0.5",
+    "eslint": "10.10.0",
+    "eslint-config-prettier": "10.1.8",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.12.0",
+    "prettier": "3.9.8",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.70.0",
+    "vitest": "5.0.1"
+  }
+}

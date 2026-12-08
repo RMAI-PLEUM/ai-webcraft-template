@@ -1,0 +1,1300 @@
+/* A: สตรีมมิ่ง (Netflix-like). Dark-first, cinematic, browse by rows. */
+
+.stream-home,
+.stream-detail,
+.stream-theater {
+  --stream-fade: var(--shop-page);
+}
+
+.stream-eyebrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 10px;
+  color: var(--shop-muted);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.stream-eyebrow span {
+  color: var(--shop-accent);
+  font-weight: 800;
+}
+
+.stream-eyebrow em {
+  padding: 2px 8px;
+  border: 1px solid var(--shop-line);
+  border-radius: 4px;
+  font-style: normal;
+  letter-spacing: 0;
+}
+
+.stream-hero-title {
+  margin: 0;
+  font-size: clamp(34px, 5vw, 64px);
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+}
+
+.stream-hero-sub {
+  max-width: 46ch;
+  margin: 12px 0 0;
+  color: color-mix(in srgb, var(--shop-ink) 82%, transparent);
+  font-size: clamp(16px, 1.6vw, 19px);
+}
+
+.stream-hero-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 320px;
+  margin-top: 16px;
+  color: var(--shop-muted);
+  font-size: 14px;
+}
+
+.stream-hero-progress .kit-progress {
+  flex: 1;
+}
+
+.stream-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 22px;
+}
+
+.stream-play,
+.stream-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.stream-play {
+  background: var(--shop-ink);
+  color: var(--shop-page);
+}
+
+.stream-more {
+  background: color-mix(in srgb, var(--shop-ink) 22%, transparent);
+  color: var(--shop-ink);
+}
+
+.stream-play:hover,
+.stream-more:hover {
+  filter: brightness(1.12);
+}
+
+.stream-play:disabled {
+  opacity: 0.6;
+}
+
+.stream-actions .kit-save {
+  min-height: 46px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--shop-ink) 14%, transparent);
+  border-color: transparent;
+}
+
+/* billboard (A1) and course hero */
+
+.stream-billboard,
+.stream-detail-hero,
+.stream-carousel-slide {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  min-height: clamp(420px, 70vh, 640px);
+  overflow: hidden;
+}
+
+.stream-billboard-art,
+.stream-carousel-art {
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+  aspect-ratio: auto;
+}
+
+.stream-billboard::after,
+.stream-detail-hero::after,
+.stream-carousel-slide::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      90deg,
+      var(--stream-fade) 0%,
+      color-mix(in srgb, var(--stream-fade) 70%, transparent) 32%,
+      transparent 62%
+    ),
+    linear-gradient(0deg, var(--stream-fade) 0%, transparent 38%);
+  pointer-events: none;
+}
+
+/* Art with the title designed in is the headline: it fills the hero, the HTML title is
+   only for screen readers, and the buttons sit low, under the designed title. */
+[data-titled] > .stream-billboard-art img {
+  object-position: 0% 50%;
+}
+
+/* A4 with designed art: the whole poster on the right of the panel, the text on the left. */
+.stream-carousel-slide[data-titled] {
+  align-items: center;
+  background: var(--shop-soft);
+}
+
+.stream-carousel-slide[data-titled]::after {
+  display: none;
+}
+
+.stream-carousel-slide[data-titled] .stream-carousel-art {
+  inset: 0 0 0 auto;
+  width: auto;
+  height: 100%;
+  aspect-ratio: 3 / 2;
+  border-radius: 0;
+}
+
+.stream-carousel-slide[data-titled] .stream-carousel-text {
+  max-width: 44%;
+}
+
+.stream-carousel-slide[data-titled] .stream-hero-sub {
+  color: var(--shop-ink);
+  font-family: var(--shop-heading-font), sans-serif;
+  font-size: clamp(22px, 2.6vw, 32px);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.stream-billboard[data-titled]::after,
+.stream-detail-hero[data-titled]::after,
+.stream-carousel-slide[data-titled]::after {
+  background: linear-gradient(0deg, var(--stream-fade) 0%, transparent 34%);
+}
+
+.stream-billboard[data-titled] .stream-hero-sub {
+  display: none;
+}
+
+.stream-billboard-text,
+.stream-carousel-text {
+  position: relative;
+  z-index: 1;
+  width: min(calc(100% - 2 * var(--site-pad)), var(--site-max));
+  margin: 0 auto;
+  padding: 0 0 clamp(36px, 6vh, 64px);
+}
+
+.stream-billboard-text > *,
+.stream-carousel-text > * {
+  max-width: 560px;
+}
+
+.stream-back {
+  display: inline-block;
+  margin-bottom: 18px;
+  color: var(--shop-muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.stream-back:hover {
+  color: var(--shop-ink);
+}
+
+.stream-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 14px 0 0;
+  color: var(--shop-muted);
+}
+
+.stream-meta span + span::before {
+  content: '·';
+  margin-right: 18px;
+}
+
+/* split hero (A2) */
+
+.stream-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 56px);
+  width: min(calc(100% - 2 * var(--site-pad)), var(--site-max));
+  margin: 0 auto;
+  padding: clamp(28px, 5vw, 56px) 0 8px;
+}
+
+.stream-split-art {
+  box-shadow: 0 24px 60px rgb(0 0 0 / 45%);
+}
+
+/* A2: a compact strip so the poster wall is the first thing on the page. */
+.stream-hero-split .stream-split {
+  grid-template-columns: minmax(0, 400px) minmax(0, 1fr);
+  gap: clamp(20px, 3vw, 40px);
+  padding-top: clamp(20px, 3vw, 32px);
+}
+
+.stream-hero-split .stream-split-art {
+  order: -1;
+  aspect-ratio: 3 / 2;
+}
+
+.stream-hero-split .stream-hero-title {
+  font-size: clamp(28px, 3.4vw, 44px);
+}
+
+/* carousel (A4) */
+
+.stream-carousel {
+  position: relative;
+  width: min(calc(100% - 2 * var(--site-pad)), var(--site-max));
+  margin: clamp(16px, 3vw, 28px) auto 0;
+}
+
+/* A4: a contained, rounded panel with margins, not a full-bleed billboard. */
+.stream-carousel-slide {
+  min-height: clamp(340px, 52vh, 480px);
+  border-radius: calc(var(--shop-radius) * 2 + 6px);
+  animation: stream-fade 500ms ease both;
+}
+
+.stream-carousel-text {
+  width: auto;
+  margin: 0;
+  padding: 0 clamp(20px, 4vw, 48px) clamp(24px, 4vw, 40px);
+}
+
+.stream-thumbs {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.stream-thumb {
+  display: grid;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--shop-line);
+  border-radius: calc(var(--shop-radius) + 4px);
+  background: none;
+  color: var(--shop-muted);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  opacity: 0.72;
+  transition:
+    opacity 160ms ease,
+    border-color 160ms ease;
+}
+
+.stream-thumb span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stream-thumb:hover,
+.stream-thumb[aria-current] {
+  opacity: 1;
+  color: var(--shop-ink);
+}
+
+.stream-thumb[aria-current] {
+  border-color: var(--shop-accent);
+  box-shadow: inset 0 0 0 1px var(--shop-accent);
+}
+
+@keyframes stream-fade {
+  from {
+    opacity: 0.35;
+  }
+}
+
+.stream-carousel-controls {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.stream-round {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border: 1px solid color-mix(in srgb, var(--shop-ink) 40%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--shop-page) 55%, transparent);
+  color: var(--shop-ink);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.stream-pause {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--shop-page) 55%, transparent);
+  color: var(--shop-ink);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stream-carousel-slide {
+    animation: none;
+  }
+}
+
+/* shelves */
+
+.stream-shelves {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 34px;
+  width: min(calc(100% - 2 * var(--site-pad)), var(--site-max));
+  margin: 0 auto;
+  padding: 28px 0 8px;
+}
+
+.stream-hero-billboard .stream-shelves {
+  position: relative;
+  z-index: 1;
+  margin-top: -18px;
+}
+
+.stream-shelf {
+  min-width: 0;
+}
+
+.stream-shelf-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.stream-shelf-head h2 {
+  margin: 0;
+  font-size: clamp(19px, 2vw, 24px);
+}
+
+.stream-see-all {
+  color: var(--shop-muted);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.stream-see-all:hover {
+  color: var(--shop-accent);
+}
+
+.stream-shelf-arrows {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.stream-shelf-arrows button {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--shop-line);
+  border-radius: 999px;
+  background: var(--shop-surface);
+  color: var(--shop-ink);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.stream-track {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stream-shelf.is-row .stream-track {
+  grid-auto-flow: column;
+  grid-auto-columns: clamp(230px, 24vw, 300px);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  padding: 6px 2px 10px;
+}
+
+.stream-shelf.is-row.is-poster .stream-track {
+  grid-auto-columns: clamp(140px, 15vw, 190px);
+}
+
+.stream-shelf.is-row .stream-track > * {
+  scroll-snap-align: start;
+}
+
+.stream-shelf.is-row .stream-track::-webkit-scrollbar {
+  display: none;
+}
+
+.stream-shelf.is-grid .stream-track {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 22px 16px;
+}
+
+/* tiles */
+
+.stream-tile {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  color: var(--shop-ink);
+  text-decoration: none;
+}
+
+.stream-tile-frame {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--shop-radius);
+  transition:
+    transform 220ms ease,
+    box-shadow 220ms ease;
+}
+
+.stream-tile:hover .stream-tile-frame,
+.stream-tile:focus-visible .stream-tile-frame {
+  transform: scale(1.04);
+  box-shadow: 0 14px 34px rgb(0 0 0 / 45%);
+}
+
+.stream-tile-text {
+  display: grid;
+  gap: 2px;
+}
+
+.stream-tile-text strong {
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.stream-tile-text small {
+  color: var(--shop-muted);
+  font-size: 13px;
+}
+
+.stream-tile-bar {
+  position: absolute;
+  inset: auto 0 0;
+}
+
+.stream-tile-bar .kit-progress {
+  height: 5px;
+  border-radius: 0;
+  background: rgb(255 255 255 / 25%);
+}
+
+.stream-tile-ring {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 60%);
+  color: #fff;
+}
+
+.stream-lock,
+.stream-episode-badge,
+.stream-done {
+  position: absolute;
+  padding: 3px 8px;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 70%);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* Bottom-right corner chip: clear of a designed title at the top or left of the art. */
+.stream-lock {
+  right: 8px;
+  bottom: 8px;
+}
+
+.stream-episode-badge {
+  bottom: 8px;
+  left: 8px;
+}
+
+.stream-done {
+  top: 8px;
+  right: 8px;
+  background: var(--shop-accent);
+  color: var(--shop-accent-ink);
+}
+
+.stream-tile > .kit-progress {
+  margin-top: -2px;
+}
+
+/* ranked (A3) */
+
+.stream-ranked {
+  grid-auto-columns: clamp(200px, 21vw, 260px) !important;
+}
+
+.stream-ranked a {
+  display: flex;
+  align-items: flex-end;
+  color: var(--shop-ink);
+  text-decoration: none;
+}
+
+.stream-rank {
+  flex: none;
+  margin-right: -22px;
+  color: transparent;
+  font-family: var(--shop-heading-font), sans-serif;
+  font-size: clamp(120px, 13vw, 180px);
+  font-weight: 800;
+  line-height: 0.78;
+  -webkit-text-stroke: 3px color-mix(in srgb, var(--shop-ink) 55%, transparent);
+}
+
+.stream-ranked .course-image {
+  position: relative;
+  width: 62%;
+  flex: none;
+  transition: transform 220ms ease;
+}
+
+.stream-ranked a:hover .course-image {
+  transform: scale(1.04);
+}
+
+/* course page */
+
+.stream-detail-hero {
+  min-height: clamp(440px, 66vh, 600px);
+}
+
+.stream-detail-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 40px;
+  width: min(calc(100% - 2 * var(--site-pad)), var(--site-max));
+  margin: 0 auto;
+  padding: 24px 0 0;
+}
+
+.stream-episodes-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.stream-episodes-head h2 {
+  margin: 0;
+  font-size: 24px;
+}
+
+.stream-season select {
+  min-height: 42px;
+  padding: 0 14px;
+  border: 1px solid var(--shop-line);
+  border-radius: 6px;
+  background: var(--shop-surface);
+  color: var(--shop-ink);
+  font: inherit;
+  font-weight: 600;
+}
+
+.stream-season-note {
+  margin: 0 0 8px;
+  color: var(--shop-muted);
+}
+
+.stream-episode-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stream-episode {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+  padding: 18px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--shop-line);
+  border-radius: 0;
+  background: none;
+  color: var(--shop-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stream-episode:hover,
+.stream-episode[aria-current] {
+  background: var(--shop-soft);
+}
+
+.stream-episode[aria-current] {
+  border-radius: var(--shop-radius);
+}
+
+.stream-episode-number {
+  color: var(--shop-muted);
+  font-family: var(--shop-heading-font), sans-serif;
+  font-size: 26px;
+  text-align: center;
+}
+
+.stream-episode-thumb {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--shop-radius);
+}
+
+.stream-episode-play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 35%);
+  color: #fff;
+  opacity: 0;
+  transition: opacity 160ms ease;
+}
+
+.stream-episode-play svg {
+  width: 30px;
+  height: 30px;
+}
+
+.stream-episode:hover .stream-episode-play,
+.stream-next-card:hover .stream-episode-play {
+  opacity: 1;
+}
+
+.stream-episode-text {
+  display: grid;
+  gap: 6px;
+}
+
+.stream-episode-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.stream-episode-title strong {
+  font-size: 17px;
+}
+
+.stream-episode-title small {
+  flex: none;
+  color: var(--shop-muted);
+}
+
+.stream-episode-summary {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--shop-muted);
+  font-size: 14px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.stream-about {
+  align-self: start;
+  padding: 22px;
+  border: 1px solid var(--shop-line);
+  border-radius: var(--shop-radius);
+  background: var(--shop-surface);
+}
+
+.stream-about h2 {
+  margin: 0 0 10px;
+  font-size: 20px;
+}
+
+.stream-about h3,
+.stream-about .kit-extra h3 {
+  margin: 18px 0 8px;
+  font-size: 16px;
+}
+
+.stream-about p,
+.stream-about li {
+  color: color-mix(in srgb, var(--shop-ink) 82%, transparent);
+}
+
+.stream-about ul {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.stream-about b {
+  color: var(--shop-ink);
+}
+
+/* classroom: theater */
+
+.stream-theater {
+  min-height: 100vh;
+  background: var(--shop-page);
+  color: var(--shop-ink);
+}
+
+.stream-theater-bar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 60px;
+  padding: 0 var(--site-pad);
+  background: #000;
+  color: #fff;
+}
+
+.stream-theater-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.stream-theater-back span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stream-theater-count {
+  margin-left: auto;
+  color: rgb(255 255 255 / 70%);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.stream-theater-bar .kit-complete {
+  border-color: rgb(255 255 255 / 30%);
+  background: transparent;
+  color: #fff;
+}
+
+.stream-theater-bar .kit-complete.is-complete {
+  border-color: var(--shop-accent);
+  background: var(--shop-accent);
+  color: var(--shop-accent-ink);
+}
+
+.stream-stage {
+  width: 100%;
+  /* Room for the clip under the 60px theater bar: a 16:10 or 16:9 window shows it full width. */
+  --stage-max-height: calc(100vh - 60px);
+}
+
+.stream-stage.is-still {
+  max-height: min(62vh, 640px);
+  aspect-ratio: auto;
+  height: min(56.25vw, 62vh);
+}
+
+.stream-theater-body {
+  width: min(calc(100% - 2 * var(--site-pad)), var(--site-max));
+  margin: 0 auto;
+  padding: 28px 0 64px;
+}
+
+.stream-theater-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 40px;
+}
+
+.stream-lesson h1 {
+  margin: 0 0 10px;
+  font-size: clamp(26px, 3vw, 38px);
+  line-height: 1.2;
+}
+
+.stream-up-next {
+  align-self: start;
+  position: sticky;
+  top: 76px;
+  display: grid;
+  gap: 14px;
+}
+
+.stream-up-next h2 {
+  margin: 8px 0 0;
+  font-size: 17px;
+}
+
+.stream-next-card {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--shop-line);
+  border-radius: var(--shop-radius);
+  background: var(--shop-surface);
+  color: var(--shop-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stream-next-card small {
+  color: var(--shop-accent);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.stream-next-card.is-last {
+  color: var(--shop-muted);
+  cursor: default;
+}
+
+.stream-mini-list {
+  display: grid;
+  gap: 2px;
+  max-height: 46vh;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.stream-mini-list button {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--shop-ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stream-mini-list button:hover {
+  background: var(--shop-soft);
+}
+
+.stream-mini-list button[aria-current] {
+  background: var(--shop-soft);
+  box-shadow: inset 3px 0 0 var(--shop-accent);
+}
+
+.stream-mini-number {
+  color: var(--shop-muted);
+  text-align: center;
+}
+
+.stream-mini-done {
+  color: var(--shop-accent);
+  font-weight: 800;
+}
+
+/* A2: a column of episode posters beside the lesson */
+.stream-theater-grid.is-posters {
+  grid-template-columns: 300px minmax(0, 1fr);
+}
+
+.stream-poster-column {
+  align-self: start;
+  position: sticky;
+  top: 76px;
+  display: grid;
+  gap: 12px;
+}
+
+.stream-poster-column h2,
+.stream-episode-rail h2 {
+  margin: 0;
+  font-size: 17px;
+}
+
+.stream-posters-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  max-height: calc(100vh - 140px);
+  margin: 0;
+  padding: 0 4px 4px 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.stream-posters-list button,
+.stream-carousel-list button {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--shop-ink);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stream-posters-list button[aria-current] .kit-lesson-tile,
+.stream-carousel-list button[aria-current] .kit-lesson-tile {
+  outline: 3px solid var(--shop-accent);
+  outline-offset: 2px;
+}
+
+.stream-posters-list .stream-mini-done,
+.stream-carousel-list .stream-mini-done {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--shop-accent);
+  color: var(--shop-accent-ink);
+  font-size: 12px;
+}
+
+/* A3: the episode list lives in a left rail beside the player */
+.stream-theater.is-rail {
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+}
+
+.stream-episode-rail {
+  position: sticky;
+  top: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 12px;
+  height: 100vh;
+  padding: 18px 14px;
+  border-right: 1px solid var(--shop-line);
+  background: var(--shop-surface);
+}
+
+.stream-rail-list {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.stream-rail-list button {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--shop-ink);
+  font: inherit;
+  font-size: 13.5px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.stream-rail-list button:hover,
+.stream-rail-list button[aria-current] {
+  background: var(--shop-soft);
+}
+
+.stream-rail-list button[aria-current] {
+  box-shadow: inset 3px 0 0 var(--shop-accent);
+}
+
+.stream-rail-main {
+  min-width: 0;
+}
+
+.stream-theater-grid.is-single {
+  grid-template-columns: minmax(0, 1fr) 300px;
+}
+
+/* A4: an episode carousel right under the player */
+.stream-ep-carousel {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 14px var(--site-pad);
+  background: #000;
+}
+
+.stream-carousel-list {
+  display: grid;
+  grid-auto-columns: minmax(200px, 22%);
+  grid-auto-flow: column;
+  gap: 14px;
+  margin: 0;
+  padding: 4px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  list-style: none;
+}
+
+.stream-carousel-list li {
+  scroll-snap-align: start;
+}
+
+.stream-carousel-list button {
+  color: #fff;
+}
+
+.stream-carousel-arrow {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid rgb(255 255 255 / 30%);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 8%);
+  color: #fff;
+  font-size: 22px;
+  cursor: pointer;
+}
+
+/* mobile */
+
+@media (max-width: 899px) {
+  .stream-split {
+    grid-template-columns: 1fr;
+  }
+
+  .stream-split-art {
+    order: -1;
+  }
+
+  .stream-hero-split .stream-split {
+    grid-template-columns: 1fr;
+  }
+
+  .stream-detail-body,
+  .stream-theater-grid,
+  .stream-theater-grid.is-posters,
+  .stream-theater-grid.is-single,
+  .stream-theater.is-rail {
+    grid-template-columns: 1fr;
+  }
+
+  .stream-poster-column,
+  .stream-episode-rail {
+    position: static;
+    height: auto;
+  }
+
+  .stream-posters-list {
+    display: grid;
+    grid-auto-columns: 132px;
+    grid-auto-flow: column;
+    grid-template-columns: none;
+    max-height: none;
+    overflow-x: auto;
+  }
+
+  .stream-episode-rail {
+    order: 2;
+    border-right: 0;
+  }
+
+  .stream-carousel-list {
+    grid-auto-columns: 62%;
+  }
+
+  .stream-carousel-arrow {
+    display: none;
+  }
+
+  .stream-up-next {
+    position: static;
+  }
+
+  .stream-shelf.is-grid .stream-track {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 599px) {
+  .stream-billboard,
+  .stream-detail-hero,
+  .stream-carousel-slide {
+    min-height: 0;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .stream-billboard-art,
+  .stream-carousel-art,
+  [data-titled] > .stream-billboard-art {
+    position: relative;
+    inset: auto;
+    aspect-ratio: 16 / 10;
+  }
+
+  .stream-billboard::after,
+  .stream-detail-hero::after,
+  .stream-carousel-slide::after {
+    inset: 0 0 auto;
+    height: calc(100vw * 10 / 16);
+    background: linear-gradient(0deg, var(--stream-fade) 0%, transparent 45%);
+  }
+
+  .stream-billboard-text,
+  .stream-carousel-text {
+    margin-top: -40px;
+    padding-bottom: 20px;
+  }
+
+  .stream-carousel-controls {
+    position: static;
+    justify-content: center;
+    padding: 10px 0 0;
+  }
+
+  .stream-carousel-slide[data-titled] .stream-carousel-art {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: auto;
+  }
+
+  .stream-carousel-slide[data-titled] .stream-carousel-text {
+    max-width: none;
+    margin-top: 0;
+    padding-top: 18px;
+  }
+
+  .stream-thumbs {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 42vw;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .stream-hero-billboard .stream-shelves,
+  .stream-hero-carousel .stream-shelves {
+    margin-top: 0;
+  }
+
+  .stream-shelf.is-row .stream-track {
+    grid-auto-columns: 72vw;
+  }
+
+  .stream-shelf.is-row.is-poster .stream-track {
+    grid-auto-columns: 40vw;
+  }
+
+  .stream-ranked {
+    grid-auto-columns: 58vw !important;
+  }
+
+  .stream-shelf-arrows {
+    display: none;
+  }
+
+  .stream-episode {
+    grid-template-columns: 120px minmax(0, 1fr);
+    gap: 12px;
+    padding: 14px 4px;
+  }
+
+  .stream-episode-title {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .stream-theater-count {
+    display: none;
+  }
+
+  .stream-theater-back {
+    margin-right: auto;
+  }
+
+  .stream-play,
+  .stream-more {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+}
+
+/* Over the art strip, clear of the lesson number. */
+.stream-episode-thumb .stream-done {
+  top: 6px;
+  right: 6px;
+}

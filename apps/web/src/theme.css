@@ -1,0 +1,139 @@
+:root {
+  --action-background: #202124;
+  --action-text: #fff;
+  --action-hover: #111;
+}
+:root[data-theme='dark'] {
+  color-scheme: only dark;
+  --background: #151617;
+  --surface: #202124;
+  --surface-muted: #303236;
+  --border: #4b4d52;
+  --text-primary: #f1f3f4;
+  --text-secondary: #c4c7cb;
+  --brand-primary: #f1f3f4;
+  --brand-hover: #fff;
+  --brand-soft: #4e422a;
+  --success: #a0dbb4;
+  --success-soft: #183827;
+  --progress-fill: #82c69a;
+  --warning: #f5d58a;
+  --danger: #ffb3bb;
+  --link-color: #87bfff;
+  --action-background: #f1f3f4;
+  --action-text: #171819;
+  --action-hover: #d8dce0;
+}
+.brand-mark {
+  background: var(--action-background);
+  color: var(--action-text);
+}
+.theme-toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  padding: 10px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  color: var(--text-primary);
+}
+.theme-toggle:hover {
+  background: var(--surface-muted);
+}
+.theme-toggle svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.lesson-resource-action {
+  margin: 8px 0 24px;
+}
+.lesson-content .lesson-resource-button {
+  display: inline-flex;
+  max-width: 100%;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 20px;
+  border: 1px solid var(--action-background);
+  border-radius: var(--radius);
+  background: var(--action-background);
+  color: var(--action-text);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+}
+.primary-button,
+.complete-next-button,
+.protected-resources button {
+  background: var(--action-background);
+  color: var(--action-text);
+  border-color: var(--action-background);
+}
+.lesson-content .lesson-resource-button:hover,
+.primary-button:hover,
+.complete-next-button:hover:not(:disabled),
+.protected-resources button:hover {
+  background: var(--action-hover);
+  color: var(--action-text);
+  border-color: var(--action-hover);
+}
+.lesson-content .lesson-resource-button:active {
+  filter: brightness(0.94);
+}
+.skip-link {
+  background: var(--action-background);
+  color: var(--action-text);
+}
+:root[data-theme='dark'] .secondary-button:hover,
+:root[data-theme='dark'] .studio-topbar,
+:root[data-theme='dark'] .provisioning-list-panel {
+  background: var(--surface-muted);
+}
+:root[data-theme='dark'] input,
+:root[data-theme='dark'] textarea,
+:root[data-theme='dark'] select {
+  background: var(--surface);
+  color: var(--text-primary);
+  border-color: var(--border);
+}
+:root[data-theme='dark'] .catalog-error,
+:root[data-theme='dark'] .danger-panel,
+:root[data-theme='dark'] .provisioning-error,
+:root[data-theme='dark'] .security-error {
+  background: var(--surface);
+  color: var(--danger);
+  border-color: var(--danger);
+}
+@media (max-width: 767px) {
+  .learner-header-inner,
+  .learning-app .learner-header-inner {
+    flex-wrap: nowrap;
+    gap: 8px;
+  }
+  .learner-header nav {
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+  .learner-header .account-link {
+    padding-inline: 4px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .learner-header .course-brand > span:last-child {
+    min-width: 0;
+    line-height: 1.35;
+  }
+}

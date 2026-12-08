@@ -1,0 +1,48 @@
+{
+  "code": "B2",
+  "family": {
+    "id": "B",
+    "name": "ตัวตนเป็นจุดเด่น",
+    "description": "เจ้าของแบรนด์เป็นจุดเด่น ดูพรีเมียมแบบนิตยสาร",
+    "bestFor": "คนที่ชื่อและตัวตนเป็นจุดขาย คอร์สทักษะพรีเมียม"
+  },
+  "variant": {
+    "id": "2",
+    "name": "แกลเลอรีภาพตัวเอง",
+    "description": "การ์ดภาพเจ้าของแบรนด์แนวตั้ง โลโก้กลางหน้า"
+  },
+  "structure": {
+    "nav": "centered",
+    "hero": "none",
+    "card": "poster",
+    "grid": "portraits",
+    "lessons": "chapters",
+    "progress": "tile"
+  },
+  "tokens": {
+    "fontFamily": "Noto Serif Thai",
+    "fontStylesheet": "https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@400;500;600;700&display=swap",
+    "radius": "4px",
+    "scheme": "dark",
+    "light": {
+      "page": "#f6f5f3",
+      "surface": "#ffffff",
+      "ink": "#17171a",
+      "muted": "#6e6e6f",
+      "line": "#d5d4d2",
+      "soft": "#ebe6e0",
+      "accent": "#875a35",
+      "accentInk": "#ffffff"
+    },
+    "dark": {
+      "page": "#1a1614",
+      "surface": "#282422",
+      "ink": "#f4f1ec",
+      "muted": "#a19e9a",
+      "line": "#3a3735",
+      "soft": "#2f2b29",
+      "accent": "#d08a52",
+      "accentInk": "#111111"
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "code": "D2",
+  "family": {
+    "id": "D",
+    "name": "แกลเลอรี",
+    "description": "ภาพนำ เลือกดูด้วยรูป กรองตามหมวด",
+    "bestFor": "คอร์สงานฝีมือ ภาพถ่าย อาหาร งานออกแบบ"
+  },
+  "variant": {
+    "id": "2",
+    "name": "พอร์ตโฟลิโอ",
+    "description": "ภาพสี่เหลี่ยมจัตุรัส ชี้แล้วเห็นชื่อและวงความคืบหน้า"
+  },
+  "structure": {
+    "nav": "top",
+    "hero": "none",
+    "card": "square",
+    "grid": "tiles",
+    "lessons": "grid",
+    "progress": "ring"
+  },
+  "tokens": {
+    "fontFamily": "IBM Plex Sans Thai",
+    "fontStylesheet": "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap",
+    "radius": "14px",
+    "scheme": "light",
+    "light": {
+      "page": "#f3f1ec",
+      "surface": "#ffffff",
+      "ink": "#111111",
+      "muted": "#6b6b69",
+      "line": "#d1cfcb",
+      "soft": "#dfe2ee",
+      "accent": "#2b59ff",
+      "accentInk": "#ffffff"
+    },
+    "dark": {
+      "page": "#0b0b0b",
+      "surface": "#1a1a1a",
+      "ink": "#f4f1ec",
+      "muted": "#9b9a96",
+      "line": "#2d2d2d",
+      "soft": "#212121",
+      "accent": "#557aff",
+      "accentInk": "#111111"
+    }
+  }
+}

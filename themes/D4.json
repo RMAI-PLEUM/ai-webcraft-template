@@ -1,0 +1,48 @@
+{
+  "code": "D4",
+  "family": {
+    "id": "D",
+    "name": "แกลเลอรี",
+    "description": "ภาพนำ เลือกดูด้วยรูป กรองตามหมวด",
+    "bestFor": "คอร์สงานฝีมือ ภาพถ่าย อาหาร งานออกแบบ"
+  },
+  "variant": {
+    "id": "4",
+    "name": "เบนโต",
+    "description": "กล่องหลายขนาด คอร์สเด่น สถิติ และบทถัดไป"
+  },
+  "structure": {
+    "nav": "rail",
+    "hero": "none",
+    "card": "square",
+    "grid": "bento",
+    "lessons": "grid",
+    "progress": "stat"
+  },
+  "tokens": {
+    "fontFamily": "Prompt",
+    "fontStylesheet": "https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap",
+    "radius": "14px",
+    "scheme": "light",
+    "light": {
+      "page": "#f5f5f7",
+      "surface": "#ffffff",
+      "ink": "#1d1d1f",
+      "muted": "#6e6e70",
+      "line": "#d5d5d7",
+      "soft": "#e4e4f6",
+      "accent": "#4b4bf0",
+      "accentInk": "#ffffff"
+    },
+    "dark": {
+      "page": "#131314",
+      "surface": "#212122",
+      "ink": "#f4f1ec",
+      "muted": "#9e9d9a",
+      "line": "#343435",
+      "soft": "#282829",
+      "accent": "#7d7df4",
+      "accentInk": "#111111"
+    }
+  }
+}

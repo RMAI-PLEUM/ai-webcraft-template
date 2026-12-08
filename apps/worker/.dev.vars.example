@@ -1,0 +1,12 @@
+# Copy to .dev.vars for local development. Names only: put your own values in .dev.vars,
+# which git ignores. Never reuse local values in staging or production.
+BETTER_AUTH_SECRET="generate-a-random-secret-with-at-least-32-characters"
+DEV_PROVISION_KEY="generate-a-separate-random-local-key"
+TURNSTILE_SECRET_KEY="use-a-Cloudflare-Turnstile-test-secret-locally"
+# Stripe test mode (Dashboard > Developers > API keys). Use sk_test_... locally, never sk_live_...
+STRIPE_SECRET_KEY=""
+# Printed by `stripe listen --forward-to http://127.0.0.1:8787/api/integrations/stripe/webhook`.
+STRIPE_WEBHOOK_SECRET=""
+# Optional locally: video playback through presigned R2 URLs.
+R2_ACCESS_KEY_ID=""
+R2_SECRET_ACCESS_KEY=""

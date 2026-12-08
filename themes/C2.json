@@ -1,0 +1,48 @@
+{
+  "code": "C2",
+  "family": {
+    "id": "C",
+    "name": "เอกสาร",
+    "description": "เหมือนหน้าเอกสารในเวิร์กสเปซ เรียบ อ่านง่าย",
+    "bestFor": "คอร์สความรู้ เนื้อหาเยอะ มีเช็กลิสต์"
+  },
+  "variant": {
+    "id": "2",
+    "name": "ตาราง",
+    "description": "ฐานข้อมูลแบบตาราง สลับเป็นบอร์ดได้"
+  },
+  "structure": {
+    "nav": "top",
+    "hero": "banner",
+    "card": "table",
+    "grid": "table",
+    "lessons": "table",
+    "progress": "column"
+  },
+  "tokens": {
+    "fontFamily": "IBM Plex Sans Thai",
+    "fontStylesheet": "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap",
+    "radius": "6px",
+    "scheme": "light",
+    "light": {
+      "page": "#fbfbfa",
+      "surface": "#ffffff",
+      "ink": "#37352f",
+      "muted": "#72726e",
+      "line": "#dedddc",
+      "soft": "#e6f2ec",
+      "accent": "#268157",
+      "accentInk": "#ffffff"
+    },
+    "dark": {
+      "page": "#16161a",
+      "surface": "#242428",
+      "ink": "#f4f1ec",
+      "muted": "#a09e9c",
+      "line": "#37373a",
+      "soft": "#2b2b2f",
+      "accent": "#329f6d",
+      "accentInk": "#111111"
+    }
+  }
+}

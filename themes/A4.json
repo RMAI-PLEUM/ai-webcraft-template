@@ -1,0 +1,48 @@
+{
+  "code": "A4",
+  "family": {
+    "id": "A",
+    "name": "สตรีมมิ่ง",
+    "description": "เลือกดูคอร์สเป็นแถวแบบแอปดูหนัง โทนมืด ภาพนำ",
+    "bestFor": "คอร์สวิดีโอหลายเรื่อง แบรนด์ที่มีหลายคอร์ส"
+  },
+  "variant": {
+    "id": "4",
+    "name": "สปอตไลต์",
+    "description": "ภาพหลักสไลด์ได้ ตามด้วยตาราง 4 คอลัมน์"
+  },
+  "structure": {
+    "nav": "top",
+    "hero": "carousel",
+    "card": "landscape",
+    "grid": "columns",
+    "lessons": "episodes",
+    "progress": "ring"
+  },
+  "tokens": {
+    "fontFamily": "IBM Plex Sans Thai",
+    "fontStylesheet": "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap",
+    "radius": "10px",
+    "scheme": "dark",
+    "light": {
+      "page": "#f6f5f3",
+      "surface": "#ffffff",
+      "ink": "#17171a",
+      "muted": "#6e6e6f",
+      "line": "#d5d4d2",
+      "soft": "#e9ebe0",
+      "accent": "#607526",
+      "accentInk": "#ffffff"
+    },
+    "dark": {
+      "page": "#0d1f1a",
+      "surface": "#1c2c28",
+      "ink": "#f4f1ec",
+      "muted": "#9ca19c",
+      "line": "#2f3e3a",
+      "soft": "#23332f",
+      "accent": "#b8e04a",
+      "accentInk": "#111111"
+    }
+  }
+}

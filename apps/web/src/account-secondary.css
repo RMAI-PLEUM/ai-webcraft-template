@@ -1,0 +1,99 @@
+/* Secondary account screens share the shop theme tokens without changing form behavior. */
+html[data-lms-next='true'] .account-secondary-page {
+  padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+  background: var(--next-page);
+  color: var(--next-ink);
+}
+html[data-lms-next='true'] .account-secondary-page .account-card {
+  min-width: 0;
+  max-width: 100%;
+  padding: clamp(20px, 5vw, 40px);
+  border: 1px solid var(--next-line);
+  border-radius: 28px;
+  background: var(--next-surface);
+  color: var(--next-ink);
+  box-shadow: var(--next-shadow);
+  overflow-wrap: anywhere;
+}
+html[data-lms-next='true'] .account-page-brand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+  text-align: start;
+}
+html[data-lms-next='true'] .account-page-brand .shop-brand-name {
+  display: grid;
+}
+html[data-lms-next='true'] .account-page-brand .shop-brand-mark {
+  width: 48px;
+  height: 40px;
+  flex-basis: 48px;
+}
+html[data-lms-next='true'] .account-page-brand .shop-brand-name strong {
+  font-size: 20px;
+}
+html[data-lms-next='true'] .account-secondary-page h1 {
+  font-size: clamp(26px, 5vw, 36px);
+  line-height: 1.45;
+}
+html[data-lms-next='true'] .account-secondary-page :is(input, select) {
+  min-width: 0;
+  border-color: var(--next-line);
+  border-radius: 14px;
+  background: var(--next-soft);
+  color: var(--next-ink);
+  font-size: 16px;
+}
+html[data-lms-next='true'] .account-secondary-page :is(.primary-button, .secondary-button) {
+  min-height: 52px;
+  max-width: 100%;
+  padding: 12px 18px;
+  border-radius: 16px;
+  font-size: 18px;
+  line-height: 1.5;
+  font-weight: 700;
+  white-space: normal;
+  text-align: center;
+}
+html[data-lms-next='true'] .account-secondary-page .primary-button {
+  border-color: var(--next-ink);
+  background: var(--next-ink);
+  color: var(--next-surface);
+}
+html[data-lms-next='true'] .account-secondary-page .secondary-button {
+  border-color: var(--next-line);
+  background: var(--next-soft);
+  color: var(--next-ink);
+}
+html[data-lms-next='true']
+  .account-secondary-page
+  :is(.security-back, .security-note, .security-identity) {
+  color: var(--next-muted);
+}
+html[data-lms-next='true'] .account-secondary-page .security-back {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  font-size: 16px;
+}
+html[data-lms-next='true'] .account-secondary-page :is(input, button, a):focus-visible {
+  outline: 3px solid var(--next-ink);
+  outline-offset: 3px;
+}
+html[data-lms-next='true'][data-theme='dark'] .account-secondary-page [role='alert'] {
+  color: #ffb4b4;
+}
+.recovery-challenge > div:first-child {
+  width: 150px;
+  max-width: 100%;
+  margin-inline: auto;
+}
+.recovery-challenge > p {
+  text-align: center;
+}
+.recovery-challenge > button {
+  display: block;
+  margin-inline: auto;
+}

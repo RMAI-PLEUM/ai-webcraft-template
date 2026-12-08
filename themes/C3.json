@@ -1,0 +1,48 @@
+{
+  "code": "C3",
+  "family": {
+    "id": "C",
+    "name": "เอกสาร",
+    "description": "เหมือนหน้าเอกสารในเวิร์กสเปซ เรียบ อ่านง่าย",
+    "bestFor": "คอร์สความรู้ เนื้อหาเยอะ มีเช็กลิสต์"
+  },
+  "variant": {
+    "id": "3",
+    "name": "บอร์ด",
+    "description": "บทเรียนเป็นคัมบัง ยังไม่เริ่ม กำลังเรียน เรียนจบ"
+  },
+  "structure": {
+    "nav": "top",
+    "hero": "banner",
+    "card": "square",
+    "grid": "board",
+    "lessons": "board",
+    "progress": "stat"
+  },
+  "tokens": {
+    "fontFamily": "Prompt",
+    "fontStylesheet": "https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap",
+    "radius": "6px",
+    "scheme": "light",
+    "light": {
+      "page": "#f7f6f3",
+      "surface": "#ffffff",
+      "ink": "#37352f",
+      "muted": "#6f6d69",
+      "line": "#dad9d6",
+      "soft": "#f6ebe0",
+      "accent": "#a25c29",
+      "accentInk": "#ffffff"
+    },
+    "dark": {
+      "page": "#16161a",
+      "surface": "#242428",
+      "ink": "#f4f1ec",
+      "muted": "#a09e9c",
+      "line": "#37373a",
+      "soft": "#2b2b2f",
+      "accent": "#e8833a",
+      "accentInk": "#111111"
+    }
+  }
+}

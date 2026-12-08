@@ -1,0 +1,48 @@
+{
+  "code": "A2",
+  "family": {
+    "id": "A",
+    "name": "สตรีมมิ่ง",
+    "description": "เลือกดูคอร์สเป็นแถวแบบแอปดูหนัง โทนมืด ภาพนำ",
+    "bestFor": "คอร์สวิดีโอหลายเรื่อง แบรนด์ที่มีหลายคอร์ส"
+  },
+  "variant": {
+    "id": "2",
+    "name": "ผนังโปสเตอร์",
+    "description": "ภาพหลักแบบแบ่งครึ่ง แถวโปสเตอร์แนวตั้ง 2:3"
+  },
+  "structure": {
+    "nav": "top",
+    "hero": "split",
+    "card": "poster",
+    "grid": "rows",
+    "lessons": "episodes",
+    "progress": "bar"
+  },
+  "tokens": {
+    "fontFamily": "Prompt",
+    "fontStylesheet": "https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap",
+    "radius": "10px",
+    "scheme": "dark",
+    "light": {
+      "page": "#f6f5f3",
+      "surface": "#ffffff",
+      "ink": "#17171a",
+      "muted": "#6e6e6f",
+      "line": "#d5d4d2",
+      "soft": "#eee4e0",
+      "accent": "#a64639",
+      "accentInk": "#ffffff"
+    },
+    "dark": {
+      "page": "#0e1726",
+      "surface": "#1c2533",
+      "ink": "#f4f1ec",
+      "muted": "#9d9ea1",
+      "line": "#303744",
+      "soft": "#242c3a",
+      "accent": "#ff6b57",
+      "accentInk": "#111111"
+    }
+  }
+}

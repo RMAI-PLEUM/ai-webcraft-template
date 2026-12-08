@@ -1,0 +1,242 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  // Three environments: local (your computer), staging (test shop) and production (real shop).
+  // Secrets are never written here: use `.dev.vars` locally and `wrangler secret put` remotely.
+  // Secrets: BETTER_AUTH_SECRET, TURNSTILE_SECRET_KEY, RESEND_API_KEY, R2_ACCESS_KEY_ID,
+  // R2_SECRET_ACCESS_KEY, STRIPE_SECRET_KEY, STRIPE_WEBHOOK_SECRET.
+  "name": "course-shop-local",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-09-18",
+  "compatibility_flags": ["nodejs_compat"],
+  "workers_dev": true,
+  "env": {
+    "local": {
+      "name": "course-shop-local",
+      "vars": {
+        "APP_ENV": "local",
+        "AUTH_PASSWORD_ONLY_ENABLED": "true",
+        "APP_NAME": "Course Shop (local)",
+        "BETTER_AUTH_SECRET": "local-only-better-auth-secret-change-me-000000000",
+        "DEV_PROVISION_KEY": "local-only-provision-key-change-me",
+        "LOG_LEVEL": "debug",
+        "MEDIA_DELIVERY_BUCKET": "course-shop-local-media-delivery",
+        "MEDIA_MASTER_BUCKET": "course-shop-local-media-master",
+        "MEDIA_FILES_BUCKET": "course-shop-local-media-files",
+        "PUBLIC_APP_URL": "http://localhost:5173",
+        "RESOURCE_NAMESPACE": "course-shop-local",
+        "TURNSTILE_MODE": "test",
+        "TURNSTILE_SECRET_KEY": "local-only-turnstile-test-secret",
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "course-shop-local",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "../../packages/db/migrations",
+        },
+      ],
+      "r2_buckets": [
+        { "binding": "MEDIA_MASTER", "bucket_name": "course-shop-local-media-master" },
+        { "binding": "MEDIA_DELIVERY", "bucket_name": "course-shop-local-media-delivery" },
+        { "binding": "MEDIA_FILES", "bucket_name": "course-shop-local-media-files" },
+      ],
+    },
+    "staging": {
+      // Replace every "REPLACE_..." value before the first `wrangler deploy --env staging`.
+      "name": "course-shop-staging",
+      "workers_dev": true,
+      "preview_urls": false,
+      // Custom domain: uncomment after the domain's zone is in your Cloudflare account.
+      // "routes": [{ "pattern": "learn.your-domain.com", "custom_domain": true }],
+      "assets": {
+        "directory": "../web/dist",
+        "binding": "ASSETS",
+        "not_found_handling": "single-page-application",
+        "run_worker_first": [
+          "/api/*",
+          "/health*",
+          "/activate",
+          "/login",
+          "/forgot-password",
+          "/reset-password",
+          "/activation/request",
+          "/account/security",
+          "/account/profile",
+          "/account/settings",
+          "/admin/members",
+          "/classroom",
+          "/community",
+          "/i",
+          "/join",
+        ],
+      },
+      "vars": {
+        "APP_ENV": "staging",
+        "AUTH_PASSWORD_ONLY_ENABLED": "true",
+        "APP_NAME": "REPLACE_WITH_SHOP_NAME",
+        "FREE_REGISTRATION_ENABLED": "false",
+        "LOG_LEVEL": "info",
+        // No domain needed yet: Resend's test sender onboarding@resend.dev works without one, but
+        // it only delivers to the email you signed up to Resend with (MAIL_TEST_RECIPIENT_EMAIL).
+        // Once your domain is verified in Resend, switch to "Shop Name <hello@mail.your-domain.com>".
+        "MAIL_FROM": "REPLACE_WITH_SHOP_NAME <onboarding@resend.dev>",
+        "MAIL_SEND_ENABLED": "true",
+        // Staging only: every email goes to this one address instead of real customers.
+        // While MAIL_FROM is onboarding@resend.dev, this must be your Resend sign-up email.
+        "MAIL_TEST_RECIPIENT_EMAIL": "REPLACE_WITH_YOUR_RESEND_SIGNUP_EMAIL@example.com",
+        "MEDIA_DELIVERY_BUCKET": "course-shop-staging-media-delivery",
+        "MEDIA_MASTER_BUCKET": "course-shop-staging-media-master",
+        "MEDIA_FILES_BUCKET": "course-shop-staging-media-files",
+        "PLAYBACK_URL_TTL_SECONDS": "1800",
+        // The address people open, e.g. https://course-shop-staging.<your-subdomain>.workers.dev
+        "PUBLIC_APP_URL": "https://REPLACE_WITH_PUBLIC_URL",
+        // Cloudflare dashboard > R2 > Account details > Account ID.
+        "R2_ACCOUNT_ID": "REPLACE_WITH_CLOUDFLARE_ACCOUNT_ID",
+        "RESOURCE_NAMESPACE": "course-shop-staging",
+        "TURNSTILE_MODE": "cloudflare",
+        // Cloudflare dashboard > Turnstile > your widget > Site Key (public, starts with 0x).
+        "TURNSTILE_SITE_KEY": "REPLACE_WITH_TURNSTILE_SITE_KEY",
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "course-shop-staging",
+          // Printed by `wrangler d1 create course-shop-staging`.
+          "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+          "migrations_dir": "../../packages/db/migrations",
+        },
+      ],
+      "r2_buckets": [
+        { "binding": "MEDIA_MASTER", "bucket_name": "course-shop-staging-media-master" },
+        { "binding": "MEDIA_DELIVERY", "bucket_name": "course-shop-staging-media-delivery" },
+        { "binding": "MEDIA_FILES", "bucket_name": "course-shop-staging-media-files" },
+      ],
+      "triggers": { "crons": ["*/5 * * * *", "15 */6 * * *"] },
+    },
+    "production": {
+      // Replace every "REPLACE_..." value before the first `wrangler deploy --env production`.
+      "name": "course-shop-production",
+      "workers_dev": true,
+      "preview_urls": false,
+      // Custom domain: uncomment after the domain's zone is in your Cloudflare account.
+      // "routes": [{ "pattern": "learn.your-domain.com", "custom_domain": true }],
+      "assets": {
+        "directory": "../web/dist",
+        "binding": "ASSETS",
+        "not_found_handling": "single-page-application",
+        "run_worker_first": [
+          "/api/*",
+          "/health*",
+          "/activate",
+          "/login",
+          "/forgot-password",
+          "/reset-password",
+          "/activation/request",
+          "/account/security",
+          "/account/profile",
+          "/account/settings",
+          "/admin/members",
+          "/classroom",
+          "/community",
+          "/i",
+          "/join",
+        ],
+      },
+      "vars": {
+        "APP_ENV": "production",
+        "AUTH_PASSWORD_ONLY_ENABLED": "true",
+        "APP_NAME": "REPLACE_WITH_SHOP_NAME",
+        "FREE_REGISTRATION_ENABLED": "false",
+        "LOG_LEVEL": "info",
+        // "Shop Name <hello@your-domain.com>"; the domain must be verified in Resend.
+        "MAIL_FROM": "REPLACE_WITH_SHOP_NAME <REPLACE_WITH_SENDER@your-domain.com>",
+        "MAIL_SEND_ENABLED": "true",
+        "MEDIA_DELIVERY_BUCKET": "course-shop-production-media-delivery",
+        "MEDIA_MASTER_BUCKET": "course-shop-production-media-master",
+        "MEDIA_FILES_BUCKET": "course-shop-production-media-files",
+        "PLAYBACK_URL_TTL_SECONDS": "1800",
+        // The address people open, e.g. https://course-shop-production.<your-subdomain>.workers.dev
+        "PUBLIC_APP_URL": "https://REPLACE_WITH_PUBLIC_URL",
+        // Cloudflare dashboard > R2 > Account details > Account ID.
+        "R2_ACCOUNT_ID": "REPLACE_WITH_CLOUDFLARE_ACCOUNT_ID",
+        "RESOURCE_NAMESPACE": "course-shop-production",
+        "TURNSTILE_MODE": "cloudflare",
+        // Cloudflare dashboard > Turnstile > your widget > Site Key (public, starts with 0x).
+        "TURNSTILE_SITE_KEY": "REPLACE_WITH_TURNSTILE_SITE_KEY",
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "course-shop-production",
+          // Printed by `wrangler d1 create course-shop-production`.
+          "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+          "migrations_dir": "../../packages/db/migrations",
+        },
+      ],
+      "r2_buckets": [
+        { "binding": "MEDIA_MASTER", "bucket_name": "course-shop-production-media-master" },
+        { "binding": "MEDIA_DELIVERY", "bucket_name": "course-shop-production-media-delivery" },
+        { "binding": "MEDIA_FILES", "bucket_name": "course-shop-production-media-files" },
+      ],
+      "triggers": { "crons": ["*/5 * * * *", "15 */6 * * *"] },
+    },
+    "demo": {
+      // The public read-only demo of this template (APP_ENV=demo), separate from staging and
+      // production: its own Worker, database and buckets, no Stripe, no email, no cron jobs.
+      // Every visitor browses as the sample student and nothing they do is saved.
+      // Build with `pnpm build:demo` (web/dist-demo), deploy with `pnpm deploy:demo`.
+      // Its only secret is BETTER_AUTH_SECRET (`wrangler secret put BETTER_AUTH_SECRET --env demo`).
+      "name": "lms-template-demo-staging",
+      "workers_dev": true,
+      "preview_urls": false,
+      // No routes or custom domains: the demo lives on its workers.dev address only.
+      "assets": {
+        "directory": "../web/dist-demo",
+        "binding": "ASSETS",
+        "not_found_handling": "single-page-application",
+        // Every response passes the Worker, which adds the same-origin framing headers.
+        "run_worker_first": true,
+      },
+      "vars": {
+        "APP_ENV": "demo",
+        "AUTH_PASSWORD_ONLY_ENABLED": "true",
+        "APP_NAME": "Course Shop (demo)",
+        "FREE_REGISTRATION_ENABLED": "false",
+        "LOG_LEVEL": "info",
+        "MAIL_SEND_ENABLED": "false",
+        "MEDIA_DELIVERY_BUCKET": "lms-template-demo-staging-media-delivery",
+        "MEDIA_MASTER_BUCKET": "lms-template-demo-staging-media-master",
+        "MEDIA_FILES_BUCKET": "lms-template-demo-staging-media-files",
+        "PLAYBACK_URL_TTL_SECONDS": "1800",
+        // Your demo's workers.dev address. Replace it, or keep this file generic and pass the real
+        // one when you deploy: `npx wrangler deploy --env demo --var PUBLIC_APP_URL:https://...`
+        "PUBLIC_APP_URL": "https://lms-template-demo-staging.REPLACE_WITH_YOUR_SUBDOMAIN.workers.dev",
+        "RESOURCE_NAMESPACE": "lms-template-demo",
+        "TURNSTILE_MODE": "cloudflare",
+        // Not a secret: the demo has no sign-in, sign-up or recovery form to protect.
+        "TURNSTILE_SECRET_KEY": "demo-has-no-sign-in-form",
+      },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "lms-template-demo-staging",
+          // Printed by `wrangler d1 create lms-template-demo-staging` (replace with your own).
+          "database_id": "57214c0b-598f-41ec-986c-97617d01a338",
+          "migrations_dir": "../../packages/db/migrations",
+        },
+      ],
+      "r2_buckets": [
+        { "binding": "MEDIA_MASTER", "bucket_name": "lms-template-demo-staging-media-master" },
+        { "binding": "MEDIA_DELIVERY", "bucket_name": "lms-template-demo-staging-media-delivery" },
+        { "binding": "MEDIA_FILES", "bucket_name": "lms-template-demo-staging-media-files" },
+      ],
+    },
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+    },
+  },
+}

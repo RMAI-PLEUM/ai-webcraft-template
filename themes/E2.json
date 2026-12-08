@@ -1,0 +1,48 @@
+{
+  "code": "E2",
+  "family": {
+    "id": "E",
+    "name": "คู่มือ",
+    "description": "เหมือนหนังสือหรือคู่มือ มีสารบัญและเลขหน้า",
+    "bestFor": "คอร์สที่สอนเป็นขั้นตอน ตำรา หลักสูตร"
+  },
+  "variant": {
+    "id": "2",
+    "name": "คู่มือภาคสนาม",
+    "description": "ทำทีละขั้น มีช่องติ๊ก และกล่องสิ่งที่ต้องเตรียม"
+  },
+  "structure": {
+    "nav": "top",
+    "hero": "banner",
+    "card": "row",
+    "grid": "checklist",
+    "lessons": "steps",
+    "progress": "meter"
+  },
+  "tokens": {
+    "fontFamily": "Sarabun",
+    "fontStylesheet": "https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap",
+    "radius": "2px",
+    "scheme": "light",
+    "light": {
+      "page": "#fffdf6",
+      "surface": "#ffffff",
+      "ink": "#1f2a24",
+      "muted": "#6f746e",
+      "line": "#ddddd6",
+      "soft": "#ffe066",
+      "accent": "#2f6b4f",
+      "accentInk": "#ffffff"
+    },
+    "dark": {
+      "page": "#141b17",
+      "surface": "#222925",
+      "ink": "#f4f1ec",
+      "muted": "#9fa09b",
+      "line": "#353b37",
+      "soft": "#29302c",
+      "accent": "#729a87",
+      "accentInk": "#111111"
+    }
+  }
+}

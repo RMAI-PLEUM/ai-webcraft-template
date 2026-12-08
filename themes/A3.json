@@ -1,0 +1,48 @@
+{
+  "code": "A3",
+  "family": {
+    "id": "A",
+    "name": "สตรีมมิ่ง",
+    "description": "เลือกดูคอร์สเป็นแถวแบบแอปดูหนัง โทนมืด ภาพนำ",
+    "bestFor": "คอร์สวิดีโอหลายเรื่อง แบรนด์ที่มีหลายคอร์ส"
+  },
+  "variant": {
+    "id": "3",
+    "name": "จัดอันดับ",
+    "description": "แถบเมนูด้านซ้าย แถวยอดนิยมพร้อมตัวเลขใหญ่"
+  },
+  "structure": {
+    "nav": "rail",
+    "hero": "none",
+    "card": "poster",
+    "grid": "ranked",
+    "lessons": "episodes",
+    "progress": "bar"
+  },
+  "tokens": {
+    "fontFamily": "Kanit",
+    "fontStylesheet": "https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&display=swap",
+    "radius": "10px",
+    "scheme": "dark",
+    "light": {
+      "page": "#f6f5f3",
+      "surface": "#ffffff",
+      "ink": "#17171a",
+      "muted": "#6e6e6f",
+      "line": "#d5d4d2",
+      "soft": "#ede8db",
+      "accent": "#8f6800",
+      "accentInk": "#ffffff"
+    },
+    "dark": {
+      "page": "#17171a",
+      "surface": "#252528",
+      "ink": "#f4f1ec",
+      "muted": "#a09e9c",
+      "line": "#37373a",
+      "soft": "#2c2c2f",
+      "accent": "#f5b300",
+      "accentInk": "#111111"
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "code": "C4",
+  "family": {
+    "id": "C",
+    "name": "เอกสาร",
+    "description": "เหมือนหน้าเอกสารในเวิร์กสเปซ เรียบ อ่านง่าย",
+    "bestFor": "คอร์สความรู้ เนื้อหาเยอะ มีเช็กลิสต์"
+  },
+  "variant": {
+    "id": "4",
+    "name": "หน้าเดียว",
+    "description": "เอกสารกลางหน้า สารบัญ \"ในหน้านี้\" ด้านขวา"
+  },
+  "structure": {
+    "nav": "hidden",
+    "hero": "none",
+    "card": "row",
+    "grid": "doc",
+    "lessons": "toggles",
+    "progress": "bar"
+  },
+  "tokens": {
+    "fontFamily": "Kanit",
+    "fontStylesheet": "https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&display=swap",
+    "radius": "6px",
+    "scheme": "light",
+    "light": {
+      "page": "#ffffff",
+      "surface": "#ffffff",
+      "ink": "#111111",
+      "muted": "#707070",
+      "line": "#dbdbdb",
+      "soft": "#fdebf1",
+      "accent": "#d52f66",
+      "accentInk": "#ffffff"
+    },
+    "dark": {
+      "page": "#0b0b0b",
+      "surface": "#1a1a1a",
+      "ink": "#f4f1ec",
+      "muted": "#9b9a96",
+      "line": "#2d2d2d",
+      "soft": "#212121",
+      "accent": "#ea437b",
+      "accentInk": "#111111"
+    }
+  }
+}

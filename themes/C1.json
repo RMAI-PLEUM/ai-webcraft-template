@@ -1,0 +1,48 @@
+{
+  "code": "C1",
+  "family": {
+    "id": "C",
+    "name": "เอกสาร",
+    "description": "เหมือนหน้าเอกสารในเวิร์กสเปซ เรียบ อ่านง่าย",
+    "bestFor": "คอร์สความรู้ เนื้อหาเยอะ มีเช็กลิสต์"
+  },
+  "variant": {
+    "id": "1",
+    "name": "วิกิ",
+    "description": "แผนผังหน้าด้านซ้ายตลอด ฐานข้อมูลแบบแกลเลอรี"
+  },
+  "structure": {
+    "nav": "rail",
+    "hero": "banner",
+    "card": "landscape",
+    "grid": "gallery",
+    "lessons": "toggles",
+    "progress": "property"
+  },
+  "tokens": {
+    "fontFamily": "IBM Plex Sans Thai",
+    "fontStylesheet": "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap",
+    "radius": "6px",
+    "scheme": "light",
+    "light": {
+      "page": "#ffffff",
+      "surface": "#ffffff",
+      "ink": "#37352f",
+      "muted": "#747370",
+      "line": "#e1e1e0",
+      "soft": "#eaf2fd",
+      "accent": "#2a73d5",
+      "accentInk": "#ffffff"
+    },
+    "dark": {
+      "page": "#16161a",
+      "surface": "#242428",
+      "ink": "#f4f1ec",
+      "muted": "#a09e9c",
+      "line": "#37373a",
+      "soft": "#2b2b2f",
+      "accent": "#448def",
+      "accentInk": "#111111"
+    }
+  }
+}

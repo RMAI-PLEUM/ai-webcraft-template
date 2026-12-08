@@ -1,0 +1,48 @@
+{
+  "code": "A1",
+  "family": {
+    "id": "A",
+    "name": "สตรีมมิ่ง",
+    "description": "เลือกดูคอร์สเป็นแถวแบบแอปดูหนัง โทนมืด ภาพนำ",
+    "bestFor": "คอร์สวิดีโอหลายเรื่อง แบรนด์ที่มีหลายคอร์ส"
+  },
+  "variant": {
+    "id": "1",
+    "name": "บิลบอร์ด",
+    "description": "ภาพใหญ่เต็มจอ แถวคอร์สแนวนอน 16:9"
+  },
+  "structure": {
+    "nav": "top",
+    "hero": "billboard",
+    "card": "landscape",
+    "grid": "rows",
+    "lessons": "episodes",
+    "progress": "tile"
+  },
+  "tokens": {
+    "fontFamily": "Kanit",
+    "fontStylesheet": "https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&display=swap",
+    "radius": "10px",
+    "scheme": "dark",
+    "light": {
+      "page": "#f6f5f3",
+      "surface": "#ffffff",
+      "ink": "#17171a",
+      "muted": "#6e6e6f",
+      "line": "#d5d4d2",
+      "soft": "#f4e2e1",
+      "accent": "#cb3535",
+      "accentInk": "#ffffff"
+    },
+    "dark": {
+      "page": "#0f0f10",
+      "surface": "#1d1d1e",
+      "ink": "#f4f1ec",
+      "muted": "#9d9b98",
+      "line": "#313131",
+      "soft": "#252526",
+      "accent": "#e65656",
+      "accentInk": "#111111"
+    }
+  }
+}

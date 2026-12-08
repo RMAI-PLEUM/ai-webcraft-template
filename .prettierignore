@@ -1,0 +1,13 @@
+node_modules
+dist
+dist-demo
+coverage
+.wrangler
+pnpm-lock.yaml
+
+# Phase 0 is a locked documentation baseline; preserve its reviewed formatting.
+docs/adr
+docs/architecture
+docs/governance
+docs/phase-0
+docs/security

@@ -1,0 +1,48 @@
+{
+  "code": "D1",
+  "family": {
+    "id": "D",
+    "name": "แกลเลอรี",
+    "description": "ภาพนำ เลือกดูด้วยรูป กรองตามหมวด",
+    "bestFor": "คอร์สงานฝีมือ ภาพถ่าย อาหาร งานออกแบบ"
+  },
+  "variant": {
+    "id": "1",
+    "name": "เมสันรี",
+    "description": "คอลัมน์รูปสูงต่ำสลับกันแบบกระดานภาพ"
+  },
+  "structure": {
+    "nav": "top",
+    "hero": "none",
+    "card": "poster",
+    "grid": "masonry",
+    "lessons": "grid",
+    "progress": "bar"
+  },
+  "tokens": {
+    "fontFamily": "Kanit",
+    "fontStylesheet": "https://fonts.googleapis.com/css2?family=Kanit:wght@400;500;600;700&display=swap",
+    "radius": "14px",
+    "scheme": "light",
+    "light": {
+      "page": "#ffffff",
+      "surface": "#ffffff",
+      "ink": "#1d1d1f",
+      "muted": "#727274",
+      "line": "#dddddd",
+      "soft": "#fceaeb",
+      "accent": "#dc2f39",
+      "accentInk": "#ffffff"
+    },
+    "dark": {
+      "page": "#131314",
+      "surface": "#212122",
+      "ink": "#f4f1ec",
+      "muted": "#9e9d9a",
+      "line": "#343435",
+      "soft": "#282829",
+      "accent": "#e75e65",
+      "accentInk": "#111111"
+    }
+  }
+}

@@ -1,0 +1,48 @@
+{
+  "code": "B3",
+  "family": {
+    "id": "B",
+    "name": "ตัวตนเป็นจุดเด่น",
+    "description": "เจ้าของแบรนด์เป็นจุดเด่น ดูพรีเมียมแบบนิตยสาร",
+    "bestFor": "คนที่ชื่อและตัวตนเป็นจุดขาย คอร์สทักษะพรีเมียม"
+  },
+  "variant": {
+    "id": "3",
+    "name": "บทเรียน",
+    "description": "กระดาษโทนอุ่น การ์ดบทเรียน 3 คอลัมน์"
+  },
+  "structure": {
+    "nav": "top",
+    "hero": "none",
+    "card": "landscape",
+    "grid": "chapters",
+    "lessons": "chapters",
+    "progress": "ring"
+  },
+  "tokens": {
+    "fontFamily": "Prompt",
+    "fontStylesheet": "https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap",
+    "radius": "4px",
+    "scheme": "light",
+    "light": {
+      "page": "#f6f0e6",
+      "surface": "#fffaf1",
+      "ink": "#2b2118",
+      "muted": "#726b62",
+      "line": "#d8d1c7",
+      "soft": "#f1e1d5",
+      "accent": "#b04e34",
+      "accentInk": "#ffffff"
+    },
+    "dark": {
+      "page": "#1c1510",
+      "surface": "#2a231e",
+      "ink": "#f4f1ec",
+      "muted": "#a29d98",
+      "line": "#3c3631",
+      "soft": "#302a26",
+      "accent": "#cf755d",
+      "accentInk": "#111111"
+    }
+  }
+}

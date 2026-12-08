@@ -1,0 +1,1507 @@
+/* D: แกลเลอรี. Images lead; text stays beside or under them. */
+
+.gal-home {
+  width: min(calc(100% - 2 * var(--site-pad)), 1280px);
+  margin: 0 auto;
+  padding: clamp(20px, 4vw, 40px) 0 56px;
+}
+
+.gal-intro h1 {
+  margin: 0;
+  font-family: var(--shop-heading-font), sans-serif;
+  font-size: clamp(30px, 4vw, 48px);
+  line-height: 1.15;
+}
+
+.gal-intro p {
+  margin: 6px 0 0;
+  color: var(--shop-muted);
+}
+
+/* ---------- filters ---------- */
+
+.gal-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin: 22px 0 24px;
+}
+
+.gal-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.gal-chip {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--shop-line);
+  border-radius: 999px;
+  background: var(--shop-surface);
+  color: var(--shop-ink);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gal-chip:hover {
+  border-color: var(--shop-ink);
+}
+
+.gal-chip[aria-pressed='true'] {
+  border-color: var(--shop-ink);
+  background: var(--shop-ink);
+  color: var(--shop-page);
+}
+
+.gal-search {
+  display: flex;
+  flex: 1 1 240px;
+  align-items: center;
+  gap: 8px;
+  max-width: 380px;
+  min-height: 42px;
+  margin-left: auto;
+  padding: 0 14px;
+  border: 1px solid var(--shop-line);
+  border-radius: 999px;
+  background: var(--shop-surface);
+  color: var(--shop-muted);
+}
+
+.gal-search:focus-within {
+  border-color: var(--shop-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--shop-accent) 22%, transparent);
+}
+
+.gal-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--shop-ink);
+  font: inherit;
+}
+
+.gal-count {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--shop-muted);
+  font-size: 14px;
+}
+
+.gal-empty {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 32px 0;
+  color: var(--shop-muted);
+}
+
+.gal-empty p {
+  margin: 0;
+}
+
+/* ---------- tiles ---------- */
+
+.gal-shot {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--shop-radius);
+  background: var(--shop-soft);
+}
+
+.gal-shot .course-image {
+  aspect-ratio: var(--gal-ratio, 16 / 9);
+  border-radius: inherit;
+}
+
+.gal-shot .course-image img,
+.gal-shot .course-image[data-titled] img {
+  object-position: var(--gal-pos, 50% 50%);
+  transform: scale(var(--gal-zoom, 1));
+  transform-origin: var(--gal-pos, 50% 50%);
+  transition: transform 0.4s ease;
+}
+
+.gal-shot .kit-lesson-tile {
+  aspect-ratio: var(--gal-ratio, 16 / 9);
+  border-radius: inherit;
+}
+
+.gal-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgb(0 0 0 / 62%);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.gal-tile {
+  position: relative;
+  min-width: 0;
+}
+
+.gal-tile > a {
+  display: grid;
+  gap: 10px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.gal-tile > a:hover .course-image:not([data-titled]) img {
+  transform: scale(calc(var(--gal-zoom, 1) * 1.04));
+}
+
+.gal-tile > a:focus-visible {
+  outline: 3px solid var(--shop-accent);
+  outline-offset: 3px;
+  border-radius: var(--shop-radius);
+}
+
+.gal-caption {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.gal-caption small {
+  color: var(--shop-muted);
+  font-size: 13px;
+}
+
+.gal-caption strong {
+  font-family: var(--shop-heading-font), sans-serif;
+  font-size: 17px;
+  line-height: 1.3;
+}
+
+.gal-caption em {
+  color: var(--shop-muted);
+  font-size: 13px;
+  font-style: normal;
+}
+
+.gal-caption em.gal-done {
+  color: var(--shop-accent);
+  font-weight: 600;
+}
+
+.gal-caption em.gal-doing {
+  color: var(--shop-ink);
+  font-weight: 600;
+}
+
+.gal-tile .kit-progress {
+  margin-top: 8px;
+}
+
+.gal-tile[data-locked] .course-image img {
+  filter: saturate(0.6);
+}
+
+/* D1: masonry columns of mixed heights. */
+.gal-grid.is-masonry {
+  columns: 4 240px;
+  column-gap: 18px;
+}
+
+.gal-grid.is-masonry > .gal-tile {
+  break-inside: avoid;
+  margin-bottom: 22px;
+}
+
+.gal-v-masonry .gal-shot {
+  border-radius: 16px;
+}
+
+/* D2: square portfolio tiles; hovering reveals the title and the progress ring. */
+.gal-grid.is-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 6px;
+}
+
+.gal-grid.is-tiles .gal-shot,
+.gal-grid.is-tiles .course-image {
+  aspect-ratio: 1;
+  border-radius: 0;
+}
+
+.gal-grid.is-tiles .gal-tile > a {
+  position: relative;
+  gap: 0;
+}
+
+.gal-grid.is-tiles .gal-caption {
+  position: absolute;
+  inset: auto 0 0;
+  grid-template-columns: 1fr auto;
+  align-items: end;
+  padding: 40px 16px 16px;
+  background: linear-gradient(transparent, rgb(0 0 0 / 78%));
+  color: #fff;
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+}
+
+.gal-grid.is-tiles .gal-caption > * {
+  grid-column: 1;
+}
+
+.gal-grid.is-tiles .gal-caption .kit-ring {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  color: #fff;
+}
+
+.gal-grid.is-tiles .gal-caption small,
+.gal-grid.is-tiles .gal-caption em {
+  color: rgb(255 255 255 / 80%);
+}
+
+.gal-grid.is-tiles .gal-tile > a:hover .gal-caption,
+.gal-grid.is-tiles .gal-tile > a:focus-visible .gal-caption {
+  opacity: 1;
+  transform: none;
+}
+
+/* No hover on touch screens, and no text over designed titles: the caption sits below. */
+@media (hover: none) {
+  .gal-grid.is-tiles .gal-caption {
+    position: static;
+    padding: 10px 2px 14px;
+    background: none;
+    color: var(--shop-ink);
+    opacity: 1;
+    transform: none;
+  }
+
+  .gal-grid.is-tiles .gal-caption small,
+  .gal-grid.is-tiles .gal-caption em {
+    color: var(--shop-muted);
+  }
+
+  .gal-grid.is-tiles .gal-caption .kit-ring {
+    color: var(--shop-ink);
+  }
+}
+
+/* D3 lesson grid under the slides. */
+.gal-grid.is-lessons {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 26px 20px;
+}
+
+.gal-section {
+  margin-top: 40px;
+}
+
+.gal-section h2 {
+  margin: 0 0 16px;
+  font-family: var(--shop-heading-font), sans-serif;
+  font-size: clamp(22px, 2.6vw, 30px);
+}
+
+/* ---------- D3 lookbook ---------- */
+
+.gal-lookbook {
+  position: relative;
+}
+
+.gal-look-track {
+  display: grid;
+  grid-auto-columns: 100%;
+  grid-auto-flow: column;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  border-radius: var(--shop-radius);
+}
+
+.gal-look-track::-webkit-scrollbar {
+  display: none;
+}
+
+.gal-look-track:focus-visible {
+  outline: 3px solid var(--shop-accent);
+  outline-offset: 4px;
+}
+
+.gal-slide {
+  /* Contains the visually hidden title, so it scrolls with its slide inside the track. */
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+  align-items: center;
+  scroll-snap-align: start;
+  background: var(--shop-surface);
+}
+
+/* The cover keeps its own shape, so a designed title is never cut. */
+.gal-slide-art {
+  border-radius: 0;
+}
+
+.gal-slide-text {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+  padding: clamp(24px, 4vw, 56px);
+}
+
+.gal-slide-index {
+  margin: 0;
+  color: var(--shop-accent);
+  font-family: var(--shop-heading-font), serif;
+  font-size: clamp(40px, 5vw, 64px);
+  line-height: 1;
+}
+
+.gal-slide-index span {
+  color: var(--shop-muted);
+  font-size: 0.4em;
+}
+
+.gal-slide-kicker {
+  margin: 0;
+  color: var(--shop-muted);
+  font-weight: 600;
+}
+
+.gal-slide h2 {
+  margin: 0;
+  font-family: var(--shop-heading-font), serif;
+  font-size: clamp(32px, 4.2vw, 56px);
+  line-height: 1.15;
+}
+
+.gal-slide-sub {
+  margin: 0;
+  color: var(--shop-muted);
+  font-size: 18px;
+}
+
+.gal-slide-progress,
+.gal-detail-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 360px;
+  color: var(--shop-muted);
+  font-size: 14px;
+}
+
+.gal-slide-progress .kit-progress,
+.gal-detail-progress .kit-progress {
+  flex: 1;
+}
+
+.gal-slide-actions,
+.gal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.gal-primary,
+.gal-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding: 0 22px;
+  border: 1px solid var(--shop-ink);
+  border-radius: 999px;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.gal-primary {
+  border-color: var(--shop-accent);
+  background: var(--shop-accent);
+  color: var(--shop-accent-ink);
+}
+
+.gal-primary:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.gal-secondary {
+  background: transparent;
+  color: var(--shop-ink);
+}
+
+.gal-look-nav {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  margin-top: 14px;
+  font-weight: 600;
+}
+
+.gal-look-nav button {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--shop-ink);
+  border-radius: 50%;
+  background: var(--shop-surface);
+  color: var(--shop-ink);
+  font-size: 20px;
+  cursor: pointer;
+}
+
+.gal-look-nav button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+/* ---------- D4 bento ---------- */
+
+.gal-bento {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 200px;
+  grid-auto-flow: dense;
+  gap: 16px;
+}
+
+.gal-bento > .gal-tile {
+  overflow: hidden;
+  padding: 12px;
+  border-radius: calc(var(--shop-radius) + 8px);
+  background: var(--shop-surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 6%);
+}
+
+.gal-bento > .gal-tile > a {
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: 100%;
+  gap: 8px;
+}
+
+.gal-bento .gal-shot {
+  min-height: 0;
+  border-radius: var(--shop-radius);
+}
+
+.gal-bento .gal-shot .course-image {
+  height: 100%;
+  aspect-ratio: auto;
+}
+
+.gal-bento .gal-caption strong {
+  overflow: hidden;
+  font-size: 15px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gal-bento .gal-caption em {
+  display: none;
+}
+
+.gal-bento .kit-progress {
+  margin-top: 6px;
+}
+
+.gal-bento > .gal-tile:has(> .kit-progress) > a {
+  height: calc(100% - 12px);
+}
+
+.gal-bento .is-big {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+
+.gal-bento .is-big .gal-caption strong {
+  font-size: clamp(20px, 2.2vw, 28px);
+  white-space: normal;
+}
+
+.gal-bento .is-big .gal-caption em {
+  display: block;
+}
+
+.gal-bento .is-tall {
+  grid-row: span 2;
+}
+
+.gal-bento .is-wide {
+  grid-column: span 2;
+}
+
+.gal-stat {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 20px !important;
+}
+
+.gal-stat small {
+  color: var(--shop-muted);
+  font-weight: 600;
+}
+
+.gal-stat > strong {
+  font-family: var(--shop-heading-font), sans-serif;
+  font-size: clamp(40px, 4.4vw, 60px);
+  line-height: 1;
+}
+
+.gal-stat > strong span {
+  color: var(--shop-muted);
+  font-size: 18px;
+}
+
+.gal-stat > span {
+  color: var(--shop-muted);
+  font-size: 14px;
+}
+
+.gal-stat.is-percent {
+  background: var(--shop-accent) !important;
+  color: var(--shop-accent-ink);
+}
+
+.gal-stat.is-percent small,
+.gal-stat.is-percent > span {
+  color: color-mix(in srgb, var(--shop-accent-ink) 82%, transparent);
+}
+
+.gal-stat.is-percent .kit-progress {
+  background: color-mix(in srgb, var(--shop-accent-ink) 25%, transparent);
+}
+
+.gal-stat.is-percent .kit-progress i {
+  background: var(--shop-accent-ink);
+}
+
+.gal-stat.is-next {
+  grid-column: span 2;
+}
+
+.gal-stat.is-next a {
+  display: grid;
+  gap: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.gal-stat.is-next a strong {
+  font-family: var(--shop-heading-font), sans-serif;
+  font-size: clamp(22px, 2.4vw, 30px);
+  line-height: 1.2;
+}
+
+.gal-stat.is-next a span {
+  color: var(--shop-accent);
+  font-weight: 600;
+}
+
+.gal-stat.is-next a:hover strong {
+  text-decoration: underline;
+}
+
+/* ---------- course page ---------- */
+
+.gal-cover {
+  width: min(calc(100% - 2 * var(--site-pad)), 1280px, 62vh * 16 / 9);
+  margin: clamp(12px, 2vw, 24px) auto 0;
+}
+
+.gal-cover-art {
+  border-radius: calc(var(--shop-radius) + 6px);
+}
+
+.gal-detail-head,
+.gal-detail .gal-section,
+.gal-extras {
+  width: min(calc(100% - 2 * var(--site-pad)), 1280px);
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.gal-detail-head {
+  display: grid;
+  gap: 10px;
+  padding-top: 24px;
+}
+
+.gal-back {
+  justify-self: start;
+  color: var(--shop-muted);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.gal-back:hover {
+  color: var(--shop-ink);
+}
+
+.gal-kicker {
+  margin: 0;
+  color: var(--shop-accent);
+  font-weight: 700;
+}
+
+.gal-detail-head h1 {
+  margin: 0;
+  font-family: var(--shop-heading-font), sans-serif;
+  font-size: clamp(34px, 5vw, 60px);
+  line-height: 1.1;
+}
+
+.gal-sub,
+.gal-description {
+  max-width: 720px;
+  margin: 0;
+  color: var(--shop-muted);
+  font-size: 18px;
+}
+
+.gal-description {
+  color: var(--shop-ink);
+  font-size: 16px;
+  line-height: 1.75;
+}
+
+.gal-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  color: var(--shop-muted);
+}
+
+.gal-lesson-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 26px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gal-lesson-grid.is-masonry {
+  display: block;
+  columns: 3 260px;
+  column-gap: 20px;
+}
+
+.gal-lesson-grid.is-masonry li {
+  break-inside: avoid;
+  margin-bottom: 24px;
+}
+
+.gal-lesson-grid.is-tiles {
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 6px;
+}
+
+.gal-lesson-grid.is-tiles .course-image {
+  aspect-ratio: 1;
+}
+
+.gal-lesson-grid.is-tiles .gal-shot {
+  border-radius: 0;
+}
+
+.gal-lesson-grid.is-tiles .gal-caption {
+  padding: 0 4px 12px;
+}
+
+.gal-lesson-grid.is-slides {
+  grid-template-columns: none;
+  grid-auto-columns: minmax(300px, 42%);
+  grid-auto-flow: column;
+  overflow-x: auto;
+  padding-bottom: 12px;
+  scroll-snap-type: x mandatory;
+}
+
+.gal-lesson-grid.is-slides li {
+  scroll-snap-align: start;
+}
+
+.gal-lesson-grid.is-bento {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.gal-lesson-grid.is-bento li.is-next {
+  grid-column: span 2;
+  grid-row: span 2;
+}
+
+.gal-lesson {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gal-lesson:hover .course-image:not([data-titled]) img {
+  transform: scale(calc(var(--gal-zoom, 1) * 1.04));
+}
+
+.gal-lesson:focus-visible {
+  outline: 3px solid var(--shop-accent);
+  outline-offset: 3px;
+}
+
+.gal-lesson-grid li.is-next .gal-shot {
+  box-shadow: 0 0 0 3px var(--shop-accent);
+}
+
+.gal-extras {
+  margin-top: 40px;
+}
+
+/* ---------- classroom: media viewer ---------- */
+
+.gal-viewer-page {
+  --gal-notes-width: min(420px, 100vw);
+
+  min-height: 100vh;
+  background: #111;
+  color: #f4f4f4;
+}
+
+.gal-viewer-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 60px;
+  padding: 8px var(--site-pad);
+  background: rgb(17 17 17 / 92%);
+  backdrop-filter: blur(8px);
+}
+
+.gal-viewer-back {
+  display: inline-flex;
+  flex: 1;
+  gap: 8px;
+  min-width: 0;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gal-viewer-back span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gal-viewer-count {
+  color: rgb(255 255 255 / 70%);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.gal-notes-toggle {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid rgb(255 255 255 / 35%);
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.gal-notes-toggle[aria-expanded='true'] {
+  border-color: #fff;
+  background: #fff;
+  color: #111;
+}
+
+.gal-viewer-page .kit-complete:not(.is-complete) {
+  border-color: rgb(255 255 255 / 35%);
+  background: transparent;
+  color: #fff;
+}
+
+.gal-viewer-main {
+  padding: 16px var(--site-pad) 32px;
+  transition: margin-right 0.25s ease;
+}
+
+.gal-viewer-stage {
+  position: relative;
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr) 56px;
+  align-items: center;
+  gap: 12px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.gal-stage {
+  border-radius: 12px;
+}
+
+.gal-stage.is-still {
+  max-height: 68vh;
+}
+
+.gal-stage.is-still .gal-shot {
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+}
+
+.gal-stage.is-still .gal-shot .course-image {
+  height: 100%;
+  border-radius: 0;
+}
+
+.gal-arrow {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 1px solid rgb(255 255 255 / 30%);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 8%);
+  color: #fff;
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.gal-arrow:hover:not(:disabled) {
+  background: rgb(255 255 255 / 18%);
+}
+
+.gal-arrow:disabled {
+  opacity: 0.25;
+  cursor: default;
+}
+
+.gal-viewer-caption {
+  max-width: 1088px;
+  margin: 18px auto 0;
+}
+
+.gal-viewer-caption p {
+  margin: 0;
+  color: var(--shop-accent);
+  font-weight: 700;
+}
+
+.gal-viewer-caption h1 {
+  margin: 4px 0 0;
+  font-family: var(--shop-heading-font), sans-serif;
+  font-size: clamp(24px, 3vw, 36px);
+  line-height: 1.2;
+}
+
+.gal-filmstrip {
+  max-width: 1200px;
+  margin: 24px auto 0;
+}
+
+.gal-filmstrip ol {
+  scrollbar-color: rgb(255 255 255 / 30%) transparent;
+  scrollbar-width: thin;
+  display: grid;
+  grid-auto-columns: 180px;
+  grid-auto-flow: column;
+  gap: 12px;
+  margin: 0;
+  padding: 4px 4px 12px;
+  overflow-x: auto;
+  list-style: none;
+  scroll-snap-type: x proximity;
+}
+
+.gal-filmstrip li {
+  scroll-snap-align: center;
+}
+
+.gal-filmstrip button {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgb(255 255 255 / 72%);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gal-filmstrip .gal-shot {
+  border-radius: 8px;
+  opacity: 0.6;
+  transition: opacity 0.2s ease;
+}
+
+.gal-filmstrip button:hover .gal-shot,
+.gal-filmstrip button[aria-current='true'] .gal-shot {
+  opacity: 1;
+}
+
+.gal-filmstrip button[aria-current='true'] {
+  color: #fff;
+}
+
+.gal-filmstrip button[aria-current='true'] .gal-shot {
+  box-shadow: 0 0 0 3px var(--shop-accent);
+}
+
+.gal-film-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.gal-film-text small {
+  color: var(--shop-accent);
+  font-weight: 700;
+}
+
+.gal-film-done {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--shop-accent);
+  color: var(--shop-accent-ink);
+  font-size: 13px;
+}
+
+/* the lesson pictures in the filmstrip */
+.gal-filmstrip .kit-lesson-tile,
+.gal-lesson-tiles .kit-lesson-tile,
+.gal-bento-room .kit-lesson-tile {
+  border-radius: 8px;
+}
+
+.gal-filmstrip .kit-lesson-tile {
+  opacity: 0.65;
+  transition: opacity 0.2s ease;
+}
+
+.gal-filmstrip button:hover .kit-lesson-tile,
+.gal-filmstrip button[aria-current='true'] .kit-lesson-tile {
+  opacity: 1;
+}
+
+.gal-filmstrip button[aria-current='true'] .kit-lesson-tile,
+.gal-lesson-tiles button[aria-current='true'] .kit-lesson-tile,
+.gal-bento-room .is-lessons button[aria-current='true'] .kit-lesson-tile {
+  box-shadow: 0 0 0 3px var(--shop-accent);
+}
+
+/* D2: a grid of lesson tiles instead of the filmstrip */
+.gal-lesson-tiles {
+  max-width: 1200px;
+  margin: 28px auto 0;
+}
+
+.gal-lesson-tiles h2 {
+  margin: 0 0 12px;
+  font-family: var(--shop-heading-font), sans-serif;
+  font-size: 20px;
+}
+
+.gal-lesson-tiles ol,
+.gal-bento-room .is-lessons ol {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.gal-lesson-tiles button,
+.gal-bento-room .is-lessons button {
+  position: relative;
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: rgb(255 255 255 / 80%);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gal-lesson-tiles button[aria-current='true'] {
+  color: #fff;
+}
+
+/* D3: one full-bleed slide per lesson */
+.gal-viewer-page.is-slide .gal-viewer-main {
+  padding: 0;
+}
+
+.gal-slide-view {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  height: calc(100vh - 60px);
+  min-height: 420px;
+  background: #000;
+}
+
+.gal-slide-frame {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* A still slide fills the frame above the bar. */
+.gal-slide-view .gal-stage {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  border-radius: 0;
+}
+
+/*
+ * A clip keeps its own 16:9 shape at the slide's full width, so the slide grows to fit it
+ * instead of squeezing it into the window height with black bars beside the picture.
+ */
+.gal-slide-view:has(.kit-stage:not(.is-still)) {
+  height: auto;
+  min-height: 0;
+}
+
+.gal-slide-view .gal-stage:not(.is-still) {
+  height: auto;
+}
+
+.gal-slide-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 14px var(--site-pad) 18px;
+  border-top: 1px solid rgb(255 255 255 / 10%);
+}
+
+.gal-slide-caption {
+  min-width: 0;
+}
+
+.gal-slide-caption p {
+  margin: 0;
+  color: var(--shop-accent);
+  font-weight: 700;
+}
+
+.gal-slide-caption h1 {
+  margin: 2px 0 0;
+  font-family: var(--shop-heading-font), sans-serif;
+  font-size: clamp(22px, 2.6vw, 34px);
+  line-height: 1.2;
+}
+
+.gal-slide-arrows {
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  left: 16px;
+  display: flex;
+  justify-content: space-between;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.gal-slide-arrows .gal-arrow {
+  pointer-events: auto;
+  background: rgb(0 0 0 / 45%);
+}
+
+.gal-slide-dots {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+
+.gal-slide-dots button {
+  width: 10px;
+  height: 10px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 40%);
+  cursor: pointer;
+}
+
+.gal-slide-dots button[data-done] {
+  background: rgb(255 255 255 / 75%);
+}
+
+.gal-slide-dots button[aria-current='true'] {
+  width: 28px;
+  background: var(--shop-accent);
+}
+
+/* D4: a bento of the clip, the notes, the next lesson and all lessons */
+.gal-bento-room {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(140px, auto);
+  gap: 14px;
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.gal-bento-tile {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid rgb(255 255 255 / 12%);
+  border-radius: 16px;
+  background: #1b1b1b;
+}
+
+.gal-bento-tile h2 {
+  margin: 0 0 10px;
+  font-family: var(--shop-heading-font), sans-serif;
+  font-size: 18px;
+}
+
+.gal-bento-tile.is-clip {
+  grid-column: span 3;
+  grid-row: span 2;
+  padding: 0;
+  overflow: hidden;
+}
+
+.gal-bento-tile.is-clip .gal-stage {
+  border-radius: 0;
+}
+
+.gal-bento-caption {
+  padding: 14px 18px 16px;
+}
+
+.gal-bento-caption p {
+  margin: 0;
+  color: var(--shop-accent);
+  font-weight: 700;
+}
+
+.gal-bento-caption h1 {
+  margin: 2px 0 0;
+  font-family: var(--shop-heading-font), sans-serif;
+  font-size: clamp(22px, 2.4vw, 32px);
+  line-height: 1.2;
+}
+
+.gal-bento-tile.is-notes {
+  grid-row: span 3;
+  max-height: 760px;
+  overflow-y: auto;
+  background: var(--shop-surface);
+  color: var(--shop-ink);
+}
+
+.gal-bento-tile.is-next button,
+.gal-bento-tile.is-next p {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gal-bento-tile.is-next small {
+  color: var(--shop-accent);
+  font-weight: 700;
+}
+
+.gal-bento-tile.is-lessons {
+  grid-column: span 2;
+}
+
+.gal-bento-room .is-lessons ol {
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 10px;
+}
+
+/* Slide-over notes. On wide screens the viewer makes room; on narrow ones it covers. */
+.gal-notes {
+  position: fixed;
+  top: 60px;
+  right: 0;
+  bottom: 0;
+  z-index: 30;
+  width: var(--gal-notes-width);
+  padding: 0 24px 32px;
+  overflow-y: auto;
+  border-left: 1px solid var(--shop-line);
+  background: var(--shop-surface);
+  color: var(--shop-ink);
+  box-shadow: -18px 0 40px rgb(0 0 0 / 35%);
+  animation: gal-slide-in 0.22s ease;
+}
+
+.gal-notes[hidden] {
+  display: none;
+}
+
+@keyframes gal-slide-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+
+.gal-notes-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 -24px 8px;
+  padding: 14px 24px;
+  border-bottom: 1px solid var(--shop-line);
+  background: var(--shop-surface);
+}
+
+.gal-notes-head h2 {
+  margin: 0;
+  font-family: var(--shop-heading-font), sans-serif;
+  font-size: 20px;
+}
+
+.gal-notes-close {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--shop-soft);
+  color: var(--shop-ink);
+  font-size: 22px;
+  cursor: pointer;
+}
+
+.gal-notes .kit-pager {
+  margin-top: 24px;
+}
+
+@media (min-width: 1100px) {
+  .gal-viewer-page[data-notes] .gal-viewer-main {
+    margin-right: var(--gal-notes-width);
+  }
+
+  .gal-notes {
+    box-shadow: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gal-notes,
+  .gal-shot .course-image img,
+  .gal-grid.is-tiles .gal-caption {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ---------- small screens ---------- */
+
+@media (max-width: 899px) {
+  .gal-bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 180px;
+  }
+
+  .gal-lesson-grid.is-bento {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gal-slide {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+}
+
+@media (max-width: 599px) {
+  .gal-search {
+    max-width: none;
+    margin-left: 0;
+  }
+
+  .gal-chips {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .gal-chip {
+    flex: none;
+  }
+
+  .gal-grid.is-masonry {
+    columns: 2;
+    column-gap: 12px;
+  }
+
+  .gal-grid.is-masonry > .gal-tile {
+    margin-bottom: 16px;
+  }
+
+  .gal-grid.is-masonry .gal-caption strong {
+    font-size: 15px;
+  }
+
+  .gal-grid.is-tiles,
+  .gal-lesson-grid.is-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gal-bento {
+    grid-auto-rows: 160px;
+    gap: 10px;
+  }
+
+  .gal-bento .is-wide,
+  .gal-stat.is-next {
+    grid-column: span 2;
+  }
+
+  .gal-lesson-grid.is-slides {
+    grid-auto-columns: 82%;
+  }
+
+  .gal-viewer-stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .gal-arrow {
+    position: absolute;
+    top: 50%;
+    z-index: 2;
+    width: 40px;
+    height: 40px;
+    font-size: 24px;
+    transform: translateY(-50%);
+  }
+
+  .gal-arrow.is-prev {
+    left: 6px;
+  }
+
+  .gal-arrow.is-next {
+    right: 6px;
+  }
+
+  .gal-viewer-count {
+    display: none;
+  }
+
+  .gal-filmstrip ol {
+    grid-auto-columns: 132px;
+  }
+
+  .gal-notes {
+    top: auto;
+    width: 100%;
+    max-height: 78vh;
+    border-top: 1px solid var(--shop-line);
+    border-left: 0;
+    border-radius: 18px 18px 0 0;
+  }
+}
+
+/* With the title designed into the art, the subtitle leads the slide text. */
+.gal-slide[data-titled] .gal-slide-sub {
+  color: var(--shop-ink);
+  font-family: var(--shop-heading-font), serif;
+  font-size: clamp(22px, 2.4vw, 30px);
+  line-height: 1.35;
+}
+
+@media (max-width: 899px) {
+  .gal-bento-room {
+    grid-template-columns: 1fr;
+  }
+
+  .gal-bento-tile.is-clip,
+  .gal-bento-tile.is-lessons,
+  .gal-bento-tile.is-notes {
+    grid-column: auto;
+    grid-row: auto;
+    max-height: none;
+  }
+
+  .gal-slide-view {
+    height: auto;
+    min-height: 0;
+  }
+
+  .gal-slide-view .gal-stage {
+    height: auto;
+  }
+
+  .gal-slide-bar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+}

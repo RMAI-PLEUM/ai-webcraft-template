@@ -1,0 +1,12 @@
+.media-protection-boundary {
+  display: contents;
+}
+
+/* Do not disable pointer events, scrolling, text selection or player controls.
+   These are save-menu deterrents; browsers may ignore them. */
+.media-protection-boundary[data-media-download='restricted'] :is(img, video, audio),
+.media-protection-boundary[data-media-download='restricted'] .player-surface {
+  -webkit-touch-callout: none;
+  -webkit-user-drag: none;
+  user-select: none;
+}

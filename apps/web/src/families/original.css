@@ -1,0 +1,17 @@
+/* F: ต้นฉบับ. The original LMS screens are styled by lms-next.css and classroom.css; this
+   file only restores the original card art frame, sized to the shop's 3:2 course art so a
+   title designed into the picture is never cropped. */
+
+.catalog-card .catalog-card-art.has-cover {
+  padding: 0;
+  min-height: 0;
+  aspect-ratio: 3 / 2;
+  overflow: hidden;
+}
+
+.catalog-card .catalog-card-art.has-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

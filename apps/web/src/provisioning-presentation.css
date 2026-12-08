@@ -1,0 +1,43 @@
+html[data-lms-next='true'] .provisioning-shell {
+  --canvas: var(--next-page);
+  --paper: var(--next-surface);
+  --ink: var(--next-ink);
+  --muted-ink: var(--next-muted);
+  --line: var(--next-line);
+  --soft-line: var(--next-line);
+  min-width: 0;
+  color: var(--next-ink);
+  font-family: inherit;
+}
+.provisioning-embedded-toolbar {
+  display: flex;
+  padding: 12px 16px;
+}
+html[data-lms-next='true'] .provisioning-list-panel {
+  min-width: 0;
+  background: var(--next-soft);
+}
+html[data-lms-next='true'] .provisioning-shell :is(h1, h2) {
+  font-family: inherit;
+  overflow-wrap: anywhere;
+}
+html[data-lms-next='true'] .provisioning-shell :is(button, select) {
+  min-height: 44px;
+  max-width: 100%;
+  border-radius: 16px;
+  font: inherit;
+  color: var(--next-ink);
+  white-space: normal;
+}
+html[data-lms-next='true'] .provisioning-shell .secondary-button {
+  background: var(--next-surface);
+  border-color: var(--next-line);
+}
+html[data-lms-next='true'] .provisioning-shell .provisioning-card:is(:hover, .is-selected) {
+  background: var(--next-soft);
+  border-color: var(--next-ink);
+}
+html[data-lms-next='true'] .provisioning-shell :is(button, select):focus-visible {
+  outline: 3px solid var(--next-ink);
+  outline-offset: 3px;
+}

@@ -1,0 +1,48 @@
+{
+  "code": "E1",
+  "family": {
+    "id": "E",
+    "name": "คู่มือ",
+    "description": "เหมือนหนังสือหรือคู่มือ มีสารบัญและเลขหน้า",
+    "bestFor": "คอร์สที่สอนเป็นขั้นตอน ตำรา หลักสูตร"
+  },
+  "variant": {
+    "id": "1",
+    "name": "หนังสือ",
+    "description": "ปกหนังสือบนชั้น สารบัญมีเส้นจุดถึงเลขหน้า"
+  },
+  "structure": {
+    "nav": "centered",
+    "hero": "none",
+    "card": "book",
+    "grid": "shelf",
+    "lessons": "toc",
+    "progress": "page"
+  },
+  "tokens": {
+    "fontFamily": "Noto Serif Thai",
+    "fontStylesheet": "https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@400;500;600;700&display=swap",
+    "radius": "2px",
+    "scheme": "light",
+    "light": {
+      "page": "#f4ecd8",
+      "surface": "#fbf6ea",
+      "ink": "#2a241c",
+      "muted": "#6f685d",
+      "line": "#d6cebc",
+      "soft": "#e9d9c7",
+      "accent": "#8a2b2b",
+      "accentInk": "#ffffff"
+    },
+    "dark": {
+      "page": "#1b1712",
+      "surface": "#292520",
+      "ink": "#f4f1ec",
+      "muted": "#a29e99",
+      "line": "#3b3733",
+      "soft": "#302c27",
+      "accent": "#b98080",
+      "accentInk": "#111111"
+    }
+  }
+}

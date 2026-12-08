@@ -1,0 +1,48 @@
+{
+  "code": "E3",
+  "family": {
+    "id": "E",
+    "name": "คู่มือ",
+    "description": "เหมือนหนังสือหรือคู่มือ มีสารบัญและเลขหน้า",
+    "bestFor": "คอร์สที่สอนเป็นขั้นตอน ตำรา หลักสูตร"
+  },
+  "variant": {
+    "id": "3",
+    "name": "ประมวลรายวิชา",
+    "description": "แผนการเรียนรายสัปดาห์ ผลลัพธ์การเรียนรู้ ตารางการประเมิน"
+  },
+  "structure": {
+    "nav": "top",
+    "hero": "split",
+    "card": "table",
+    "grid": "syllabus",
+    "lessons": "weeks",
+    "progress": "bar"
+  },
+  "tokens": {
+    "fontFamily": "IBM Plex Sans Thai",
+    "fontStylesheet": "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap",
+    "radius": "2px",
+    "scheme": "light",
+    "light": {
+      "page": "#ffffff",
+      "surface": "#ffffff",
+      "ink": "#1b2333",
+      "muted": "#6f747d",
+      "line": "#dddee0",
+      "soft": "#e9ebef",
+      "accent": "#1f3a5f",
+      "accentInk": "#ffffff"
+    },
+    "dark": {
+      "page": "#121721",
+      "surface": "#20252e",
+      "ink": "#f4f1ec",
+      "muted": "#9e9e9f",
+      "line": "#333740",
+      "soft": "#272c35",
+      "accent": "#7f8ea3",
+      "accentInk": "#111111"
+    }
+  }
+}

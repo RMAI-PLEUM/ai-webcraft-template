@@ -1,0 +1,63 @@
+/*
+ * Shop theme bridge. main.tsx (applyShopTheme) sets --shop-light-* and --shop-dark-*
+ * on <html> from the theme chosen in shop.config.json. This file picks the scheme that
+ * matches html[data-theme] and maps it onto the variables the rest of the CSS uses.
+ */
+:root {
+  --shop-page: var(--shop-light-page, #f7f8fa);
+  --shop-surface: var(--shop-light-surface, #ffffff);
+  --shop-ink: var(--shop-light-ink, #202938);
+  --shop-muted: var(--shop-light-muted, #596579);
+  --shop-line: var(--shop-light-line, #dce1e8);
+  --shop-soft: var(--shop-light-soft, #f0f2f5);
+  --shop-accent: var(--shop-light-accent, #1f3a5f);
+  --shop-accent-ink: var(--shop-light-accent-ink, #ffffff);
+}
+
+:root[data-theme='dark'] {
+  --shop-page: var(--shop-dark-page, #151617);
+  --shop-surface: var(--shop-dark-surface, #202124);
+  --shop-ink: var(--shop-dark-ink, #f1f3f4);
+  --shop-muted: var(--shop-dark-muted, #c4c7cb);
+  --shop-line: var(--shop-dark-line, #4b4d52);
+  --shop-soft: var(--shop-dark-soft, #303236);
+  --shop-accent: var(--shop-dark-accent, #8fb3e6);
+  --shop-accent-ink: var(--shop-dark-accent-ink, #0f1724);
+}
+
+/* Classic tokens used by account, studio and media pages follow the shop theme too. */
+:root,
+:root[data-theme='dark'] {
+  --background: var(--shop-page);
+  --surface: var(--shop-surface);
+  --surface-muted: var(--shop-soft);
+  --border: var(--shop-line);
+  --text-primary: var(--shop-ink);
+  --text-secondary: var(--shop-muted);
+  --brand-primary: var(--shop-accent);
+  --brand-hover: color-mix(in srgb, var(--shop-accent) 82%, var(--shop-ink));
+  --brand-soft: color-mix(in srgb, var(--shop-accent) 14%, var(--shop-surface));
+  --link-color: var(--shop-accent);
+  --action-background: var(--shop-accent);
+  --action-text: var(--shop-accent-ink);
+  --action-hover: color-mix(in srgb, var(--shop-accent) 82%, var(--shop-ink));
+  --radius: var(--shop-radius, 10px);
+}
+
+body {
+  font-family:
+    var(--shop-font, 'Noto Sans Thai Variable'), 'Noto Sans Thai Variable', 'Noto Sans Thai',
+    system-ui, sans-serif;
+}
+
+/* Headings and titles use the style's font; everything else stays on the base font. */
+h1,
+h2,
+h3,
+.brand-mark,
+.stream-tile-title,
+.catalog-card-art strong {
+  font-family:
+    var(--shop-heading-font, 'Noto Sans Thai Variable'), 'Noto Sans Thai Variable',
+    'Noto Sans Thai', sans-serif;
+}

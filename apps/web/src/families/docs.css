@@ -1,0 +1,835 @@
+/* C: เอกสาร (Notion-like). Calm and text-first. */
+
+.doc-page {
+  --doc-width: 1000px;
+  padding-bottom: 48px;
+}
+
+.doc-db-gallery,
+.doc-db-table,
+.doc-db-board {
+  --doc-width: 1120px;
+}
+
+/* The banner runs edge to edge; everything else sits in the page column. */
+.doc-page > :not(.doc-head),
+.doc-head-inner {
+  width: min(calc(100% - 2 * var(--site-pad)), var(--doc-width));
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.doc-head {
+  position: relative;
+  margin-bottom: 8px;
+}
+
+/* The cover strip shows the whole course art: a 3:2 picture centred on a blurred copy of
+   itself, so the teacher's face and any designed title are never cropped. */
+.doc-banner {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: clamp(220px, 28vw, 360px);
+  overflow: hidden;
+  background: var(--shop-soft);
+}
+
+.doc-banner-backdrop {
+  position: absolute;
+  inset: -24px;
+  width: calc(100% + 48px);
+  height: calc(100% + 48px);
+  object-fit: cover;
+  filter: blur(22px) brightness(0.62) saturate(1.1);
+}
+
+.doc-banner .doc-banner-art {
+  position: relative;
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  aspect-ratio: 3 / 2;
+  border-radius: 0;
+  box-shadow: 0 10px 40px rgb(0 0 0 / 0.28);
+}
+
+.doc-banner .doc-banner-art img {
+  object-fit: contain;
+  object-position: center;
+}
+
+@media (max-width: 600px) {
+  /* On a phone the art fills the width at its own ratio: no side bands to fill. */
+  .doc-banner {
+    height: auto;
+    aspect-ratio: 3 / 2;
+  }
+
+  .doc-banner .doc-banner-art {
+    width: 100%;
+    box-shadow: none;
+  }
+
+  /* The art reaches both edges here, so the page icon sits below it, not over it. */
+  .doc-head.has-banner .doc-page-icon {
+    margin-top: 16px;
+  }
+}
+
+.doc-head-inner {
+  position: relative;
+  padding-top: 40px;
+}
+
+.has-banner .doc-head-inner {
+  padding-top: 0;
+}
+
+.doc-page-icon {
+  display: inline-grid;
+  place-items: center;
+  color: var(--shop-ink);
+}
+
+.has-banner .doc-page-icon {
+  margin-top: -40px;
+}
+
+.doc-head h1 {
+  margin: 8px 0 6px;
+  font-size: clamp(32px, 4.2vw, 46px);
+  line-height: 1.15;
+}
+
+.doc-head p {
+  margin: 0;
+  color: var(--shop-muted);
+}
+
+.doc-crumbs {
+  margin: 0 0 12px;
+  color: var(--shop-muted);
+  font-size: 14px;
+}
+
+.doc-crumbs a,
+.doc-crumbs .text-button {
+  color: var(--shop-muted);
+  text-decoration: none;
+}
+
+.doc-crumbs a:hover,
+.doc-crumbs .text-button:hover {
+  color: var(--shop-ink);
+  text-decoration: underline;
+}
+
+/* Breadcrumbs sit in a thin bar above the banner, as in a docs app. */
+.doc-head-inner.doc-crumbs-bar {
+  padding: 10px 0;
+}
+
+.doc-crumbs-bar .doc-crumbs {
+  margin: 0;
+}
+
+/* tags and properties */
+
+.doc-tag {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 4px;
+  background: var(--shop-soft);
+  color: var(--shop-ink);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.doc-tag.is-in_progress {
+  background: color-mix(in srgb, var(--shop-accent) 18%, var(--shop-surface));
+  color: color-mix(in srgb, var(--shop-accent) 70%, var(--shop-ink));
+}
+
+.doc-tag.is-completed {
+  background: color-mix(in srgb, #2e9d6a 18%, var(--shop-surface));
+  color: color-mix(in srgb, #2e9d6a 70%, var(--shop-ink));
+}
+
+.doc-tag.is-locked {
+  background: transparent;
+  border: 1px dashed var(--shop-line);
+  color: var(--shop-muted);
+}
+
+.doc-props {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  color: var(--shop-muted);
+  font-size: 14px;
+}
+
+.doc-properties {
+  display: grid;
+  gap: 2px;
+  margin: 22px 0 18px;
+  padding: 0 0 18px;
+  border-bottom: 1px solid var(--shop-line);
+}
+
+.doc-properties div {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  align-items: center;
+  min-height: 36px;
+}
+
+.doc-properties dt {
+  color: var(--shop-muted);
+  font-size: 14px;
+}
+
+.doc-properties dd {
+  margin: 0;
+}
+
+.doc-percent {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 140px;
+}
+
+.doc-percent .kit-progress {
+  width: 90px;
+  flex: none;
+}
+
+.doc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.doc-primary {
+  min-height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: var(--shop-radius);
+  background: var(--shop-accent);
+  color: var(--shop-accent-ink);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.doc-primary:disabled {
+  opacity: 0.6;
+}
+
+.doc-body {
+  /* Left-aligned with the page column; the padding keeps lines readable. */
+  padding-right: max(0px, calc(100% - 720px));
+  line-height: 1.75;
+}
+
+.doc-link {
+  display: inline-block;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--shop-accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.doc-link:hover {
+  text-decoration: underline;
+}
+
+/* database */
+
+.doc-database {
+  margin-top: 28px;
+}
+
+.doc-db-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding-bottom: 10px;
+  margin-bottom: 14px;
+  border-bottom: 1px solid var(--shop-line);
+}
+
+.doc-db-bar h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.doc-views {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--shop-soft);
+}
+
+.doc-views button {
+  min-height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--shop-muted);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.doc-views button[aria-pressed='true'] {
+  background: var(--shop-surface);
+  color: var(--shop-ink);
+  box-shadow: 0 1px 3px rgb(0 0 0 / 12%);
+}
+
+.doc-db-more {
+  margin-left: auto;
+  color: var(--shop-muted);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.doc-db-more:hover {
+  color: var(--shop-ink);
+}
+
+/* gallery view (C1) */
+
+.doc-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.doc-card {
+  display: grid;
+  overflow: hidden;
+  border: 1px solid var(--shop-line);
+  border-radius: var(--shop-radius);
+  background: var(--shop-surface);
+  color: var(--shop-ink);
+  text-decoration: none;
+  transition: box-shadow 160ms ease;
+}
+
+.doc-card:hover {
+  box-shadow: 0 6px 18px rgb(0 0 0 / 10%);
+}
+
+.doc-card .course-image {
+  border-radius: 0;
+}
+
+.doc-card-body {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px 16px;
+}
+
+.doc-card-body strong {
+  font-size: 16px;
+}
+
+/* table view (C2) */
+
+.doc-table-wrap {
+  overflow-x: auto;
+}
+
+.doc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+
+/* Cells keep their words whole; a narrow screen scrolls the table, not the page. */
+.doc-table th,
+.doc-table td {
+  white-space: nowrap;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--shop-line);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.doc-table th + th,
+.doc-table td,
+.doc-table th + td {
+  border-left: 1px solid var(--shop-line);
+}
+
+.doc-table thead th {
+  color: var(--shop-muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.doc-table tbody tr:hover {
+  background: var(--shop-soft);
+}
+
+.doc-row-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--shop-ink);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.doc-row-link:hover {
+  text-decoration: underline;
+}
+
+.doc-row-icon {
+  color: var(--shop-muted);
+}
+
+/* board view (C2 switch, C3) */
+
+.doc-board {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(240px, 1fr);
+  gap: 14px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+}
+
+.doc-column {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px;
+  border-radius: var(--shop-radius);
+  background: var(--shop-soft);
+}
+
+.doc-column h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+
+.doc-column h3 small {
+  color: var(--shop-muted);
+}
+
+.doc-board-card {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  padding: 12px;
+  border: 1px solid var(--shop-line);
+  border-radius: var(--shop-radius);
+  background: var(--shop-surface);
+  color: var(--shop-ink);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 6%);
+  cursor: pointer;
+}
+
+.doc-board-card:hover {
+  box-shadow: 0 4px 12px rgb(0 0 0 / 10%);
+}
+
+.doc-board-card small {
+  color: var(--shop-muted);
+  font-size: 13px;
+}
+
+.doc-column-empty {
+  margin: 0;
+  color: var(--shop-muted);
+  font-size: 13px;
+}
+
+/* toggles and sections */
+
+.doc-section {
+  margin-top: 32px;
+}
+
+.doc-section h2 {
+  margin: 0 0 8px;
+  font-size: 24px;
+}
+
+.doc-toggles {
+  display: grid;
+  gap: 2px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.doc-toggles summary {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 6px 4px;
+  border-radius: 4px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.doc-toggles summary::-webkit-details-marker {
+  display: none;
+}
+
+.doc-toggles summary::before {
+  content: '▸';
+  flex: none;
+  width: 16px;
+  color: var(--shop-muted);
+  transition: transform 150ms ease;
+}
+
+.doc-toggles details[open] summary::before {
+  transform: rotate(90deg);
+}
+
+.doc-toggles summary:hover {
+  background: var(--shop-soft);
+}
+
+.doc-toggles summary span {
+  flex: 1;
+  font-weight: 600;
+}
+
+.doc-toggles summary small {
+  color: var(--shop-muted);
+  white-space: nowrap;
+}
+
+.doc-toggles details > p,
+.doc-toggles details > a,
+.doc-toggles details > button {
+  margin: 4px 0 10px 30px;
+}
+
+.doc-toggles details > p {
+  color: color-mix(in srgb, var(--shop-ink) 78%, transparent);
+}
+
+.doc-toggles details > a {
+  display: inline-block;
+  color: var(--shop-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+/* callout and to-dos */
+
+.doc-callout {
+  display: flex;
+  gap: 12px;
+  margin: 20px 0;
+  padding: 14px 16px;
+  border-radius: var(--shop-radius);
+  background: var(--shop-soft);
+}
+
+.doc-callout svg {
+  flex: none;
+  margin-top: 2px;
+  color: var(--shop-accent);
+}
+
+.doc-lesson-extras h3 {
+  margin: 20px 0 8px;
+  font-size: 18px;
+}
+
+.doc-todos {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.doc-todos label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  cursor: pointer;
+}
+
+.doc-todos input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--shop-accent);
+}
+
+.doc-todos input:checked + span {
+  color: var(--shop-muted);
+  text-decoration: line-through;
+}
+
+.doc-todo-board {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 8px 0;
+}
+
+.doc-todo-column {
+  min-width: 0;
+  padding: 10px;
+  border-radius: var(--shop-radius);
+  background: var(--shop-soft);
+}
+
+.doc-todo-column h4 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--shop-muted);
+}
+
+.doc-todo-column .doc-todos {
+  gap: 6px;
+  margin: 0;
+}
+
+.doc-todo-column .doc-todos label {
+  padding: 8px 10px;
+  border: 1px solid var(--shop-line);
+  border-radius: 6px;
+  background: var(--shop-surface);
+  font-size: 14px;
+}
+
+@media (max-width: 699px) {
+  .doc-todo-board {
+    grid-template-columns: 1fr;
+  }
+}
+
+.doc-todo-note {
+  margin: 10px 0 0;
+  color: var(--shop-muted);
+  font-size: 13px;
+}
+
+.doc-extras {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 18px;
+  margin-top: 36px;
+  padding-top: 24px;
+  border-top: 1px solid var(--shop-line);
+}
+
+.doc-extras h3 {
+  margin: 0 0 8px;
+  font-size: 16px;
+}
+
+.doc-extras ul {
+  margin: 0;
+  padding-left: 20px;
+  line-height: 1.8;
+}
+
+/* C4 single page with a tracking contents list */
+
+.doc-single {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px;
+  gap: 40px;
+  width: min(calc(100% - 2 * var(--site-pad)), 1180px);
+  margin: 0 auto;
+}
+
+.doc-single > .doc-page {
+  width: 100%;
+  max-width: 760px;
+  justify-self: center;
+}
+
+.doc-single > .doc-page > :not(.doc-head),
+.doc-single .doc-head-inner {
+  width: 100%;
+}
+
+.doc-toc {
+  position: sticky;
+  top: 90px;
+  align-self: start;
+  padding-top: 40px;
+}
+
+.doc-toc h2 {
+  margin: 0 0 8px;
+  color: var(--shop-muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.doc-toc ol {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-left: 2px solid var(--shop-line);
+}
+
+.doc-toc li[data-depth='1'] a {
+  padding-left: 24px;
+}
+
+.doc-toc a {
+  display: block;
+  margin-left: -2px;
+  padding: 4px 0 4px 12px;
+  border-left: 2px solid transparent;
+  color: var(--shop-muted);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.doc-toc a:hover {
+  color: var(--shop-ink);
+}
+
+.doc-toc a[aria-current] {
+  border-left-color: var(--shop-accent);
+  color: var(--shop-accent);
+  font-weight: 600;
+}
+
+.doc-lesson-page {
+  padding-top: 32px;
+}
+
+.doc-lesson-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.doc-lesson-title h1 {
+  margin: 0;
+  font-size: clamp(30px, 4vw, 42px);
+  line-height: 1.2;
+}
+
+.doc-stage {
+  margin-bottom: 20px;
+  border-radius: var(--shop-radius);
+}
+
+.doc-lesson-list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.doc-lesson-list button {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  color: var(--shop-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.doc-lesson-list button:hover,
+.doc-lesson-list button[aria-current] {
+  background: var(--shop-soft);
+}
+
+.doc-lesson-list small {
+  margin-left: auto;
+  color: var(--shop-muted);
+}
+
+/* the classic classroom inside the docs family */
+
+.learning-app[data-family='C'] .lesson-body h1 {
+  font-size: clamp(30px, 3.6vw, 40px);
+}
+
+/* mobile */
+
+@media (max-width: 899px) {
+  .doc-single {
+    grid-template-columns: 1fr;
+  }
+
+  .doc-toc {
+    display: none;
+  }
+
+  .doc-properties div {
+    grid-template-columns: 110px minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 599px) {
+  .doc-board {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+  }
+
+  .doc-table {
+    font-size: 14px;
+  }
+
+  .doc-table th,
+  .doc-table td {
+    padding: 8px;
+  }
+
+  .doc-page-icon svg {
+    width: 56px;
+    height: 56px;
+  }
+}

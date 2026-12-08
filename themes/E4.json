@@ -1,0 +1,48 @@
+{
+  "code": "E4",
+  "family": {
+    "id": "E",
+    "name": "คู่มือ",
+    "description": "เหมือนหนังสือหรือคู่มือ มีสารบัญและเลขหน้า",
+    "bestFor": "คอร์สที่สอนเป็นขั้นตอน ตำรา หลักสูตร"
+  },
+  "variant": {
+    "id": "4",
+    "name": "การ์ดสูตร",
+    "description": "บทเรียนเป็นการ์ด มีเวลา ระดับ อุปกรณ์ และขั้นตอน"
+  },
+  "structure": {
+    "nav": "top",
+    "hero": "none",
+    "card": "square",
+    "grid": "recipes",
+    "lessons": "cards",
+    "progress": "stat"
+  },
+  "tokens": {
+    "fontFamily": "Prompt",
+    "fontStylesheet": "https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap",
+    "radius": "2px",
+    "scheme": "light",
+    "light": {
+      "page": "#fff6ec",
+      "surface": "#ffffff",
+      "ink": "#2b1d16",
+      "muted": "#786d66",
+      "line": "#dfd5cc",
+      "soft": "#fce6da",
+      "accent": "#be4732",
+      "accentInk": "#ffffff"
+    },
+    "dark": {
+      "page": "#1c130e",
+      "surface": "#2a211c",
+      "ink": "#f4f1ec",
+      "muted": "#a29d98",
+      "line": "#3c3430",
+      "soft": "#302824",
+      "accent": "#e4634b",
+      "accentInk": "#111111"
+    }
+  }
+}
