@@ -1,6 +1,7 @@
 import type { Context, Hono } from 'hono';
 import { fromMinorUnits, shop, toMinorUnits } from '@lms/shop';
 
+import { createAuth } from '../auth/better-auth';
 import { enforceRateLimit } from '../auth/security';
 import { deliverCommunications } from '../communication/delivery';
 import { AppError } from '../errors';
@@ -189,6 +190,23 @@ export async function lmsEventFor(
   return null;
 }
 
+/**
+ * A signed-in buyer pays with their own account's email, so the purchase unlocks the course in the
+ * account they are using rather than starting a second one that waits for an activation email.
+ * Anyone else types an email on Stripe's page, as before.
+ */
+async function signedInEmail(context: Context<AppEnvironment>): Promise<string | undefined> {
+  if (!context.req.header('Cookie')) return undefined;
+  try {
+    const auth = createAuth(context.env.DB, context.get('config'));
+    const session = await auth.api.getSession({ headers: context.req.raw.headers });
+    const email = session?.user.email?.trim();
+    return email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export function registerPaymentRoutes(app: Hono<AppEnvironment>): void {
   registerDemoCheckoutRoutes(app, stripeConfigured, sellableCourse);
 
@@ -212,6 +230,7 @@ export function registerPaymentRoutes(app: Hono<AppEnvironment>): void {
     );
     const config = context.get('config');
     const page = new URL(`/courses/${encodeURIComponent(course.slug)}`, config.publicAppUrl);
+    const customerEmail = await signedInEmail(context);
     let url: string;
     try {
       url = await createStripeCheckout({
@@ -222,6 +241,7 @@ export function registerPaymentRoutes(app: Hono<AppEnvironment>): void {
         productName: course.title,
         successUrl: `${page.href}?checkout=success`,
         cancelUrl: `${page.href}?checkout=cancel`,
+        ...(customerEmail ? { customerEmail } : {}),
         metadata: {
           lms_course_id: course.id,
           lms_course_slug: course.slug,

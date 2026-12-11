@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { parseRuntimeConfig } from '@lms/config';
 
 import { app } from '../app';
+import { createActivation, createAuth, initializeProvisionedAccount } from '../auth/better-auth';
 import { communicationTestDatabase } from '../communication/test-database';
 import type { Bindings } from '../types';
 import { checkoutForm, stripeLocale, verifyStripeSignature } from './stripe';
@@ -468,5 +470,88 @@ describe('Stripe webhook', () => {
     const event = paidSession();
     event.data.object.metadata.lms_course_id = '00000000-0000-4000-8000-000000000000';
     expect((await webhook(fixture, event)).status).toBe(400);
+  });
+});
+
+describe('Stripe Checkout for a signed-in buyer', () => {
+  const keys = {
+    ...local,
+    STRIPE_SECRET_KEY: 'sk_test_fixture_only',
+    STRIPE_WEBHOOK_SECRET: webhookSecret,
+  };
+
+  async function signedInStudent(fixture: Fixture) {
+    const env = bindings(fixture, keys);
+    const config = parseRuntimeConfig(env);
+    const auth = createAuth(fixture.database, config);
+    const { user } = await auth.api.createUser({
+      body: { email: 'learner@example.test', name: 'Fixture Learner', role: 'student' },
+    });
+    await initializeProvisionedAccount(fixture.database, {
+      userId: user.id,
+      displayName: 'Fixture Learner',
+    });
+    const token = await createActivation(fixture.database, config, user);
+    const activated = await localRequest(
+      fixture,
+      '/api/auth/shop/activate',
+      {
+        method: 'POST',
+        headers: { Origin: localOrigin, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, password: 'fixture-password' }),
+      },
+      keys,
+    );
+    expect(activated.status).toBe(200);
+    return activated.headers
+      .getSetCookie()
+      .map((part) => part.split(';')[0])
+      .join('; ');
+  }
+
+  function stripeForms() {
+    const forms: URLSearchParams[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (_url: string, init?: RequestInit) => {
+        forms.push(new URLSearchParams(String(init?.body ?? '')));
+        return Response.json({ url: 'https://checkout.stripe.com/c/pay/fixture' });
+      }),
+    );
+    return forms;
+  }
+
+  it('fills in the signed-in account email so the purchase unlocks that account', async () => {
+    const fixture = setup();
+    const cookie = await signedInStudent(fixture);
+    const forms = stripeForms();
+    const response = await localRequest(
+      fixture,
+      '/api/public/courses/sample-course/checkout',
+      { method: 'POST', headers: { Origin: localOrigin, Cookie: cookie } },
+      keys,
+    );
+    expect(response.status).toBe(200);
+    expect(forms).toHaveLength(1);
+    expect(forms[0]!.get('customer_email')).toBe('learner@example.test');
+  });
+
+  it('leaves the email to Stripe for visitors and for cookies that are not a session', async () => {
+    const fixture = setup();
+    const forms = stripeForms();
+    for (const headers of [
+      { Origin: localOrigin },
+      { Origin: localOrigin, Cookie: 'better-auth.session_token=not-a-session' },
+    ]) {
+      const response = await localRequest(
+        fixture,
+        '/api/public/courses/sample-course/checkout',
+        { method: 'POST', headers },
+        keys,
+      );
+      expect(response.status).toBe(200);
+    }
+    expect(forms).toHaveLength(2);
+    expect(forms.every((form) => !form.has('customer_email'))).toBe(true);
   });
 });
