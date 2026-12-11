@@ -1,7 +1,12 @@
 /**
  * Small, side-effect-free helpers shared by `pnpm stripe:connect` and the webhook forwarder that
- * `pnpm dev` runs. Nothing here reads files, talks to Stripe or prints a secret.
+ * `pnpm dev` runs. Nothing here talks to Stripe or prints a secret; only findStripeCli looks at
+ * the computer (it runs `stripe --version`).
  */
+
+import { spawnSync } from 'node:child_process';
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
 
 export const SECRET_KEY = 'STRIPE_SECRET_KEY';
 export const WEBHOOK_SECRET = 'STRIPE_WEBHOOK_SECRET';
@@ -128,4 +133,53 @@ export function workerDevPort(packageJson) {
   const script = packageJson?.scripts?.dev ?? '';
   const match = /--port[ =](\d{2,5})\b/.exec(script);
   return match ? Number(match[1]) : 8787;
+}
+
+/** Where the student copies the test Secret key; opened next to the connect page. */
+export const STRIPE_API_KEYS_URL = 'https://dashboard.stripe.com/test/apikeys';
+
+/**
+ * Places to look for the Stripe CLI, in order. A fresh `winget install` is not on the PATH of
+ * programs that were already running (such as Claude), so the usual install folders follow.
+ */
+export function stripeCliCandidates(platform, env, wingetPackages = []) {
+  if (platform === 'win32') {
+    const local = env.LOCALAPPDATA ?? '';
+    return [
+      'stripe',
+      ...(local ? [`${local}\\Microsoft\\WinGet\\Links\\stripe.exe`] : []),
+      ...wingetPackages
+        .filter((name) => name.startsWith('Stripe.StripeCli_'))
+        .map((name) => `${local}\\Microsoft\\WinGet\\Packages\\${name}\\stripe.exe`),
+    ];
+  }
+  if (platform === 'darwin') return ['stripe', '/opt/homebrew/bin/stripe', '/usr/local/bin/stripe'];
+  return ['stripe', '/usr/local/bin/stripe', '/usr/bin/stripe'];
+}
+
+/** Chrome first (the student is signed in to Stripe there), then the default browser. */
+export function chromeCandidates(platform, env) {
+  if (platform === 'win32') {
+    return [env.ProgramFiles, env['ProgramFiles(x86)'], env.LOCALAPPDATA]
+      .filter(Boolean)
+      .map((root) => `${root}\\Google\\Chrome\\Application\\chrome.exe`);
+  }
+  if (platform === 'darwin') return ['/Applications/Google Chrome.app'];
+  return [];
+}
+
+/** The Stripe CLI command that runs on this computer, or undefined when it isn't installed. */
+export function findStripeCli() {
+  let packages = [];
+  if (process.platform === 'win32' && process.env.LOCALAPPDATA) {
+    try {
+      packages = readdirSync(join(process.env.LOCALAPPDATA, 'Microsoft', 'WinGet', 'Packages'));
+    } catch {
+      packages = [];
+    }
+  }
+  return stripeCliCandidates(process.platform, process.env, packages).find((command) => {
+    const result = spawnSync(command, ['--version'], { encoding: 'utf8', windowsHide: true });
+    return !result.error && result.status === 0;
+  });
 }

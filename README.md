@@ -278,8 +278,8 @@ npx wrangler r2 bucket delete lms-template-demo-staging-media-files
 
 ทำได้ตั้งแต่ร้านยังเป็นหน้าตาตัวอย่าง ใช้แค่บัญชี Stripe (ไม่ต้องยืนยันธุรกิจ) กับ [Stripe CLI](https://docs.stripe.com/stripe-cli)
 
-1. รัน `pnpm stripe:connect` จะเปิดหน้าเล็ก ๆ ในเครื่อง (`http://127.0.0.1`) ที่มีช่องวางคีย์ช่องเดียว
-2. เปิด [หน้า API keys ของ Stripe (โหมดทดสอบ)](https://dashboard.stripe.com/test/apikeys) กดปุ่มก๊อปที่แถว **Secret key** (`sk_test_...`) แล้วกลับมากดปุ่ม **วางคีย์แล้วเชื่อม** (หรือวางในช่องเองด้วย Ctrl+V ระบบจะเชื่อมให้ทันที) เชื่อมสำเร็จแล้วหน้านี้จะล้างคลิปบอร์ดให้
+1. รัน `pnpm stripe:connect` จะเปิด 2 แท็บพร้อมกัน (ใน Chrome ถ้ามี): หน้าเล็ก ๆ ในเครื่อง (`http://127.0.0.1`) ที่มีช่องวางคีย์ช่องเดียว และ [หน้า API keys ของ Stripe (โหมดทดสอบ)](https://dashboard.stripe.com/test/apikeys) อยู่ด้านหน้า
+2. ในหน้า Stripe (ล็อกอินก่อนถ้าถูกถาม) กดปุ่มก๊อปที่แถว **Secret key** (`sk_test_...`) แล้วกลับมากดปุ่ม **วางคีย์แล้วเชื่อม** (หรือวางในช่องเองด้วย Ctrl+V ระบบจะเชื่อมให้ทันที) เชื่อมสำเร็จแล้วหน้านี้จะล้างคลิปบอร์ดให้
 3. สคริปต์ตรวจคีย์กับ Stripe ขอรหัส webhook ของเครื่องนี้จาก Stripe CLI แล้วเขียน `STRIPE_SECRET_KEY` กับ `STRIPE_WEBHOOK_SECRET` ลง `apps/worker/.dev.vars` เอง ไม่แสดงค่าบนจอ และไม่รับคีย์จริง (`sk_live_`)
 4. ปิด `pnpm dev` แล้วเปิดใหม่ (worker อ่าน `.dev.vars` ตอนเริ่มเท่านั้น)
 

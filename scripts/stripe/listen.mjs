@@ -8,7 +8,7 @@
  * opens the simulated checkout page instead. It never exits on its own, because `pnpm dev` stops
  * every part when one of them exits. Stripe secrets in the CLI's output are masked.
  */
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { existsSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -19,6 +19,7 @@ import {
   WEBHOOK_EVENTS,
   WEBHOOK_PATH,
   WEBHOOK_SECRET,
+  findStripeCli,
   maskSecrets,
   readDevVar,
   stripeTestReady,
@@ -33,6 +34,7 @@ const port =
 const forwardTo = `http://127.0.0.1:${port}${WEBHOOK_PATH}`;
 const RETRY_MS = 10_000;
 const MAX_RESTARTS = 5;
+let stripeCli;
 
 function readJson(path) {
   try {
@@ -57,11 +59,6 @@ function stop() {
 }
 process.on('SIGINT', stop);
 process.on('SIGTERM', stop);
-
-function cliInstalled() {
-  const result = spawnSync('stripe', ['--version'], { encoding: 'utf8', windowsHide: true });
-  return !result.error && result.status === 0;
-}
 
 /** The CLI prints its signing secret once at start: keep .dev.vars in step if it ever changes. */
 function checkSecret(line) {
@@ -92,7 +89,7 @@ function startListener() {
   const key = readDevVar(devVars(), SECRET_KEY);
   console.log(`Stripe โหมดทดสอบ: ส่ง webhook เข้าร้านที่ ${forwardTo}`);
   child = spawn(
-    'stripe',
+    stripeCli,
     ['listen', '--forward-to', forwardTo, '--events', WEBHOOK_EVENTS.join(',')],
     {
       env: { ...process.env, STRIPE_API_KEY: key },
@@ -124,7 +121,8 @@ function startListener() {
 
 function waitForConnection() {
   if (stripeTestReady(devVars())) {
-    if (!cliInstalled()) {
+    stripeCli = findStripeCli();
+    if (!stripeCli) {
       console.log(
         'เชื่อม Stripe แล้ว แต่ไม่พบ Stripe CLI ในเครื่องนี้ ซื้อแล้วจะยังไม่ได้สิทธิ์เรียน ติดตั้ง Stripe CLI แล้วเปิด pnpm dev ใหม่',
       );

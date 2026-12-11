@@ -2,11 +2,14 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
 import {
+  STRIPE_API_KEYS_URL,
   WEBHOOK_EVENTS,
+  chromeCandidates,
   classifyKey,
   isWebhookSecret,
   maskSecrets,
   readDevVar,
+  stripeCliCandidates,
   stripeTestReady,
   upsertDevVars,
   workerDevPort,
@@ -141,5 +144,38 @@ describe('output and settings', () => {
     );
     expect(rootPackage.scripts.dev).toContain('node scripts/stripe/listen.mjs');
     expect(rootPackage.scripts['stripe:connect']).toBe('node scripts/stripe/connect.mjs');
+  });
+});
+
+describe('opening pages and finding the Stripe CLI', () => {
+  it('sends the student to the test-mode API keys page', () => {
+    expect(STRIPE_API_KEYS_URL).toBe('https://dashboard.stripe.com/test/apikeys');
+  });
+
+  it('finds a CLI that winget just installed, which running programs cannot see on PATH', () => {
+    const local = 'C:\\Users\\student\\AppData\\Local';
+    expect(
+      stripeCliCandidates('win32', { LOCALAPPDATA: local }, [
+        'Git.Git_8wekyb3d8bbwe',
+        'Stripe.StripeCli_Microsoft.Winget.Source_8wekyb3d8bbwe',
+      ]),
+    ).toEqual([
+      'stripe',
+      `${local}\\Microsoft\\WinGet\\Links\\stripe.exe`,
+      `${local}\\Microsoft\\WinGet\\Packages\\Stripe.StripeCli_Microsoft.Winget.Source_8wekyb3d8bbwe\\stripe.exe`,
+    ]);
+    expect(stripeCliCandidates('darwin', {})).toContain('/opt/homebrew/bin/stripe');
+    expect(stripeCliCandidates('linux', {})[0]).toBe('stripe');
+  });
+
+  it('prefers Chrome, where the student is signed in to Stripe', () => {
+    expect(
+      chromeCandidates('win32', { ProgramFiles: 'C:\\Program Files', LOCALAPPDATA: 'C:\\L' }),
+    ).toEqual([
+      'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
+      'C:\\L\\Google\\Chrome\\Application\\chrome.exe',
+    ]);
+    expect(chromeCandidates('darwin', {})).toEqual(['/Applications/Google Chrome.app']);
+    expect(chromeCandidates('linux', {})).toEqual([]);
   });
 });

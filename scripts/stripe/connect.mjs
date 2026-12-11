@@ -26,8 +26,11 @@ import { fileURLToPath } from 'node:url';
 
 import {
   SECRET_KEY,
+  STRIPE_API_KEYS_URL,
   WEBHOOK_SECRET,
+  chromeCandidates,
   classifyKey,
+  findStripeCli,
   isWebhookSecret,
   stripeTestReady,
   upsertDevVars,
@@ -68,8 +71,8 @@ if (args.has('--status')) {
   process.exit(ready ? 0 : 3);
 }
 
-const cli = spawnSync('stripe', ['--version'], { encoding: 'utf8', windowsHide: true });
-if (cli.error || cli.status !== 0) {
+const stripeCli = findStripeCli();
+if (!stripeCli) {
   const install =
     process.platform === 'win32'
       ? 'winget install --id Stripe.StripeCli -e'
@@ -105,7 +108,7 @@ async function verifyWithStripe(key) {
 
 /** This computer's signing secret for `stripe listen`, for the account the key belongs to. */
 function webhookSecretFor(key) {
-  const result = spawnSync('stripe', ['listen', '--print-secret'], {
+  const result = spawnSync(stripeCli, ['listen', '--print-secret'], {
     encoding: 'utf8',
     env: { ...process.env, STRIPE_API_KEY: key },
     timeout: 60_000,
@@ -175,7 +178,7 @@ function page() {
   <h1>เชื่อม Stripe ให้ ${escapeHtml(name)}</h1>
   <p>ทำครั้งเดียว แล้วปุ่มซื้อคอร์สในร้านจะพาไปหน้าชำระเงินของ Stripe จ่ายด้วยบัตรทดสอบได้ทันที</p>
   <ol>
-    <li>เปิด <a href="https://dashboard.stripe.com/test/apikeys" target="_blank" rel="noopener noreferrer">หน้า API keys ของ Stripe (โหมดทดสอบ)</a></li>
+    <li>หน้า API keys ของ Stripe (โหมดทดสอบ) เปิดให้แล้วในอีกแท็บ ถ้าไม่เห็น <a href="${STRIPE_API_KEYS_URL}" target="_blank" rel="noopener noreferrer">กดเปิดตรงนี้</a> (ถ้า Stripe ให้ล็อกอินก่อน ล็อกอินแล้วยังไม่เห็นหน้า API keys ให้กดลิงก์นี้อีกครั้ง)</li>
     <li>ที่แถว <b>Secret key</b> กดปุ่มก๊อป (คีย์ขึ้นต้นด้วย <code>sk_test_</code>)</li>
     <li>กลับมาที่หน้านี้ แล้วกดปุ่ม <b>วางคีย์แล้วเชื่อม</b> (ถ้าเบราว์เซอร์ถามเรื่องคลิปบอร์ด ให้กดอนุญาต)</li>
   </ol>
@@ -332,18 +335,30 @@ const server = createServer(async (request, response) => {
 server.listen(0, '127.0.0.1', () => {
   const url = `http://127.0.0.1:${server.address().port}/${token}`;
   console.log(
-    `เปิดหน้าเชื่อม Stripe แล้ว: ${url}\n(ใช้ได้ 20 นาที วางคีย์ในหน้านั้น ไม่ต้องวางในแชต)`,
+    `เปิดหน้าเชื่อม Stripe แล้ว: ${url}\n` +
+      `หน้าก๊อปคีย์ของ Stripe: ${STRIPE_API_KEYS_URL}\n` +
+      '(ใช้ได้ 20 นาที วางคีย์ในหน้าเชื่อม ไม่ต้องวางในแชต)',
   );
   if (!args.has('--no-open')) {
-    const opener =
-      process.platform === 'win32'
-        ? ['cmd.exe', ['/c', 'start', '', url]]
-        : process.platform === 'darwin'
-          ? ['open', [url]]
-          : ['xdg-open', [url]];
-    spawn(opener[0], opener[1], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+    // The connect page first, then Stripe on top: copy there, come back, press the button.
+    openInBrowser(url);
+    setTimeout(() => openInBrowser(STRIPE_API_KEYS_URL), 800);
   }
 });
+
+function openInBrowser(target) {
+  const run = (command, commandArgs) =>
+    spawn(command, commandArgs, { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+  const chrome = chromeCandidates(process.platform, process.env).find((path) => existsSync(path));
+  if (process.platform === 'win32') {
+    if (chrome) return run(chrome, [target]);
+    return run('cmd.exe', ['/c', 'start', '', target]);
+  }
+  if (process.platform === 'darwin') {
+    return chrome ? run('open', ['-a', 'Google Chrome', target]) : run('open', [target]);
+  }
+  return run('xdg-open', [target]);
+}
 
 setTimeout(() => {
   if (done) return;
