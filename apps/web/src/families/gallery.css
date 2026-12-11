@@ -1090,6 +1090,7 @@
 
 .gal-slide-view {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
   height: calc(100vh - 60px);
   min-height: 420px;
@@ -1168,26 +1169,29 @@
 .gal-slide-dots {
   display: flex;
   flex: none;
-  gap: 8px;
+  flex-wrap: wrap;
+  max-width: 100%;
 }
 
+/* Each dot stays 10px to the eye but is a 24px target for a finger. */
 .gal-slide-dots button {
-  width: 10px;
-  height: 10px;
-  padding: 0;
+  width: 24px;
+  height: 24px;
+  padding: 7px;
   border: 0;
   border-radius: 999px;
   background: rgb(255 255 255 / 40%);
+  background-clip: content-box;
   cursor: pointer;
 }
 
 .gal-slide-dots button[data-done] {
-  background: rgb(255 255 255 / 75%);
+  background-color: rgb(255 255 255 / 75%);
 }
 
 .gal-slide-dots button[aria-current='true'] {
-  width: 28px;
-  background: var(--shop-accent);
+  width: 42px;
+  background-color: var(--shop-accent);
 }
 
 /* D4: a bento of the clip, the notes, the next lesson and all lessons */
@@ -1503,5 +1507,10 @@
     flex-direction: column;
     align-items: flex-start;
     gap: 10px;
+  }
+
+  /* On a short clip the middle of the frame is the player's own controls: lift the arrows. */
+  .gal-slide-view:has(.kit-stage:not(.is-still)) .gal-slide-arrows {
+    top: 26%;
   }
 }

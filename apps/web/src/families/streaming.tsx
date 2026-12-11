@@ -386,13 +386,27 @@ function RankedShelf({
   courses: LearningCourseSummary[];
   onOpen: HomeProps['onOpen'];
 }) {
+  const track = useRef<HTMLOListElement>(null);
+  const scroll = (direction: number) =>
+    track.current?.scrollBy({
+      left: direction * track.current.clientWidth * 0.85,
+      behavior: 'smooth',
+    });
   return (
     <section className="stream-shelf is-row is-ranked">
       <div className="stream-shelf-head">
         <h2>ยอดนิยม</h2>
         <SampleLabel>อันดับตัวอย่าง</SampleLabel>
+        <span className="stream-shelf-arrows">
+          <button type="button" aria-label="เลื่อน ยอดนิยม ไปทางซ้าย" onClick={() => scroll(-1)}>
+            ‹
+          </button>
+          <button type="button" aria-label="เลื่อน ยอดนิยม ไปทางขวา" onClick={() => scroll(1)}>
+            ›
+          </button>
+        </span>
       </div>
-      <ol className="stream-track stream-ranked">
+      <ol className="stream-track stream-ranked" ref={track}>
         {courses.slice(0, 10).map((course, index) => (
           <li key={course.id}>
             <a

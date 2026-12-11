@@ -74,7 +74,14 @@ export function AccountOverview() {
               <div>
                 <h2>{self.profile.displayName}</h2>
                 <p>{account.email}</p>
-                <a href="/account/profile">Profile</a> · <a href="/account/settings">Settings</a>
+                <div className="next-account-preview-links">
+                  <a className="secondary-button" href="/account/profile">
+                    โปรไฟล์ของฉัน
+                  </a>
+                  <a className="secondary-button" href="/account/settings">
+                    ตั้งค่าบัญชี
+                  </a>
+                </div>
               </div>
             </section>
             <div className="next-account-preview-grid">
@@ -96,7 +103,9 @@ export function AccountOverview() {
               {catalog && !catalog.active.length && (
                 <section className="next-account-preview-panel">
                   <h2>ยังไม่มีคอร์สที่เปิดสิทธิ์</h2>
-                  <a href="/courses">ดูคอร์สทั้งหมด</a>
+                  <a className="next-account-preview-action" href="/courses">
+                    ดูคอร์สทั้งหมด →
+                  </a>
                 </section>
               )}
             </div>

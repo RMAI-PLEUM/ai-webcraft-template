@@ -1623,6 +1623,28 @@ html[data-lms-next='true'] .next-catalog-filter:focus-visible {
   margin: 0;
 }
 
+.next-account-preview-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.next-account-preview-links a {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--next-line);
+  background: var(--next-soft);
+  color: var(--next-ink);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.next-account-preview-links a:hover {
+  border-color: var(--next-ink);
+}
+
 .next-account-preview-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1677,6 +1699,7 @@ html[data-lms-next='true'] .next-catalog-filter:focus-visible {
   cursor: pointer;
   font: inherit;
   font-weight: 700;
+  text-decoration: none;
   transition: opacity 160ms ease;
 }
 
@@ -1792,6 +1815,12 @@ html[data-lms-next='true'] .next-catalog-filter:focus-visible {
   color: var(--next-muted);
   font-size: 13px;
   font-weight: 600;
+}
+
+/* Sections and lessons are short and sit side by side; longer facts such as the total time get
+   a full row so they never break into a lone word on the next line. */
+.next-course-facts span:nth-child(n + 3) {
+  grid-column: 1 / -1;
 }
 
 .next-course-facts svg {
