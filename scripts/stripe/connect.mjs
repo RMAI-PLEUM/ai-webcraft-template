@@ -161,6 +161,8 @@ function page() {
   button { width: 100%; min-height: 52px; margin-top: 16px; border: 0; border-radius: 14px; background: #635bff;
     color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
   button:disabled { opacity: .6; cursor: progress; }
+  button.ghost { background: #fff; color: #635bff; border: 1px solid #c9c6ff; }
+  #paste { margin-top: 8px; font-size: 18px; }
   #note { min-height: 1.7em; margin-top: 14px; font-weight: 600; }
   #note.error { color: #b42318; }
   #note.ok { color: #067647; }
@@ -174,13 +176,14 @@ function page() {
   <p>ทำครั้งเดียว แล้วปุ่มซื้อคอร์สในร้านจะพาไปหน้าชำระเงินของ Stripe จ่ายด้วยบัตรทดสอบได้ทันที</p>
   <ol>
     <li>เปิด <a href="https://dashboard.stripe.com/test/apikeys" target="_blank" rel="noopener noreferrer">หน้า API keys ของ Stripe (โหมดทดสอบ)</a></li>
-    <li>ที่แถว <b>Secret key</b> กดแสดงคีย์ แล้วก๊อป (ขึ้นต้นด้วย <code>sk_test_</code>)</li>
-    <li>วางในช่องข้างล่าง แล้วกด <b>เชื่อม Stripe</b></li>
+    <li>ที่แถว <b>Secret key</b> กดปุ่มก๊อป (คีย์ขึ้นต้นด้วย <code>sk_test_</code>)</li>
+    <li>กลับมาที่หน้านี้ แล้วกดปุ่ม <b>วางคีย์แล้วเชื่อม</b> (ถ้าเบราว์เซอร์ถามเรื่องคลิปบอร์ด ให้กดอนุญาต)</li>
   </ol>
+  <button id="paste" type="button">วางคีย์แล้วเชื่อม</button>
   <form id="form" autocomplete="off">
-    <label for="key">Secret key (โหมดทดสอบ)</label>
+    <label for="key">หรือวางเองในช่องนี้ (Ctrl+V หรือ ⌘V แล้วระบบจะเชื่อมให้เอง)</label>
     <input id="key" name="key" type="password" spellcheck="false" autocomplete="off" placeholder="sk_test_…" required>
-    <button id="go" type="submit">เชื่อม Stripe</button>
+    <button id="go" type="submit" class="ghost">เชื่อม Stripe</button>
     <p id="note" role="status" aria-live="polite"></p>
   </form>
   <small>คีย์จะถูกเก็บในไฟล์ของร้านในเครื่องนี้เท่านั้น (apps/worker/.dev.vars) ไม่แสดงบนจอ ไม่ส่งเข้าแชต และไม่ขึ้น GitHub คีย์รับเงินจริง (sk_live_) ใช้ตอนเอาร้านขึ้นเว็บจริง ไม่ต้องวางที่นี่</small>
@@ -189,9 +192,36 @@ function page() {
   const form = document.getElementById('form');
   const note = document.getElementById('note');
   const go = document.getElementById('go');
-  form.addEventListener('submit', async (event) => {
+  const paste = document.getElementById('paste');
+  let busy = false;
+  paste.addEventListener('click', async () => {
+    let text = '';
+    try {
+      text = await navigator.clipboard.readText();
+    } catch {
+      note.className = 'error';
+      note.textContent = 'เบราว์เซอร์ไม่ให้อ่านคลิปบอร์ด คลิกช่องข้างล่างแล้วกด Ctrl+V (Mac: ⌘V) แทน';
+      form.key.focus();
+      return;
+    }
+    if (!text.trim()) {
+      note.className = 'error';
+      note.textContent = 'ยังไม่ได้ก๊อปคีย์ กดปุ่มก๊อปที่แถว Secret key ในหน้า Stripe ก่อน';
+      return;
+    }
+    form.key.value = text.trim();
+    connect();
+  });
+  form.key.addEventListener('paste', () => setTimeout(() => { if (form.key.value.trim()) connect(); }, 0));
+  form.addEventListener('submit', (event) => {
     event.preventDefault();
+    connect();
+  });
+  async function connect() {
+    if (busy) return;
+    busy = true;
     go.disabled = true;
+    paste.disabled = true;
     note.className = '';
     note.textContent = 'กำลังตรวจคีย์กับ Stripe…';
     try {
@@ -204,6 +234,9 @@ function page() {
       if (result.ok) {
         form.key.value = '';
         form.key.disabled = true;
+        paste.hidden = true;
+        go.hidden = true;
+        try { await navigator.clipboard.writeText(''); } catch {}
         note.className = 'ok';
         note.textContent = 'เชื่อม Stripe โหมดทดสอบแล้ว ✓ ปิดหน้านี้แล้วกลับไปที่ Claude ได้เลย';
         return;
@@ -214,8 +247,10 @@ function page() {
       note.className = 'error';
       note.textContent = 'หน้านี้หมดอายุแล้ว ให้ Claude เปิดหน้าเชื่อม Stripe ใหม่';
     }
+    busy = false;
     go.disabled = false;
-  });
+    paste.disabled = false;
+  }
 </script>
 </body>
 </html>`;
