@@ -408,6 +408,10 @@
 }
 
 .stream-see-all {
+  display: inline-block;
+  /* Room for a finger above and below the words, without moving the layout. */
+  padding-block: 10px;
+  margin-block: -10px;
   color: var(--shop-muted);
   font-size: 14px;
   font-weight: 600;
