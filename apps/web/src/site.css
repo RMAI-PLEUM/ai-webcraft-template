@@ -275,6 +275,12 @@ html[data-nav='hidden'] .site-main {
     padding-left: var(--rail-width);
   }
 
+  /* Pages that build their own body (course overview, account, profile) put the rail header
+     straight into their own wrapper rather than .site-frame: give that wrapper the same room. */
+  html[data-nav='rail'] :has(> .site-nav-rail):not(.site-frame, .learning-app, .learning-app *) {
+    padding-left: var(--rail-width);
+  }
+
   /* No top bar above the classroom, so give the page tree and lesson room to breathe. */
   html[data-nav='rail'] .learning-app .course-layout {
     padding-top: 28px;
