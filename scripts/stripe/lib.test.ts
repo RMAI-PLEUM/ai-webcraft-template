@@ -1,0 +1,145 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+import {
+  WEBHOOK_EVENTS,
+  classifyKey,
+  isWebhookSecret,
+  maskSecrets,
+  readDevVar,
+  stripeTestReady,
+  upsertDevVars,
+  workerDevPort,
+} from './lib.mjs';
+
+// Fixture values only: none of these is a real key.
+const testKey = `sk_test_${'a1B2c3D4'.repeat(4)}`;
+const restrictedTestKey = `rk_test_${'Z9y8X7w6'.repeat(4)}`;
+const webhookSecret = `whsec_${'f1x7ur3'.repeat(4)}`;
+
+describe('classifyKey', () => {
+  it('accepts test secret and restricted keys, trimmed and unquoted', () => {
+    expect(classifyKey(testKey)).toEqual({ ok: true, key: testKey });
+    expect(classifyKey(`  "${testKey}"\n`)).toEqual({ ok: true, key: testKey });
+    expect(classifyKey(restrictedTestKey)).toEqual({ ok: true, key: restrictedTestKey });
+  });
+
+  it.each([
+    ['', 'EMPTY'],
+    [undefined, 'EMPTY'],
+    [`sk_live_${'a'.repeat(30)}`, 'LIVE_KEY'],
+    [`rk_live_${'a'.repeat(30)}`, 'LIVE_KEY'],
+    [`pk_test_${'a'.repeat(30)}`, 'PUBLISHABLE_KEY'],
+    [webhookSecret, 'WEBHOOK_SECRET'],
+    ['sk_test_short', 'NOT_A_KEY'],
+    ['hello', 'NOT_A_KEY'],
+  ])('refuses %j with a Thai explanation', (value, reason) => {
+    const result = classifyKey(value);
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.reason).toBe(reason);
+      expect(result.message).toMatch(/[฀-๿]/);
+    }
+  });
+});
+
+describe('.dev.vars editing', () => {
+  const example = [
+    '# comment stays',
+    'BETTER_AUTH_SECRET="keep-me"',
+    'STRIPE_SECRET_KEY=""',
+    'STRIPE_WEBHOOK_SECRET=""',
+    'R2_ACCESS_KEY_ID=""',
+    '',
+  ].join('\n');
+
+  it('replaces existing lines in place and keeps everything else', () => {
+    const next = upsertDevVars(example, {
+      STRIPE_SECRET_KEY: testKey,
+      STRIPE_WEBHOOK_SECRET: webhookSecret,
+    });
+    expect(next.split('\n')).toEqual([
+      '# comment stays',
+      'BETTER_AUTH_SECRET="keep-me"',
+      `STRIPE_SECRET_KEY="${testKey}"`,
+      `STRIPE_WEBHOOK_SECRET="${webhookSecret}"`,
+      'R2_ACCESS_KEY_ID=""',
+      '',
+    ]);
+    expect(readDevVar(next, 'STRIPE_SECRET_KEY')).toBe(testKey);
+    expect(readDevVar(next, 'BETTER_AUTH_SECRET')).toBe('keep-me');
+  });
+
+  it('adds missing lines at the end and keeps Windows line endings', () => {
+    const next = upsertDevVars('A="1"\r\n\r\n', { STRIPE_SECRET_KEY: testKey });
+    expect(next).toBe(`A="1"\r\nSTRIPE_SECRET_KEY="${testKey}"\r\n`);
+  });
+
+  it('starts an empty file', () => {
+    expect(upsertDevVars('', { STRIPE_WEBHOOK_SECRET: webhookSecret })).toBe(
+      `STRIPE_WEBHOOK_SECRET="${webhookSecret}"\n`,
+    );
+  });
+
+  it('is ready only with both a test key and a webhook secret', () => {
+    expect(stripeTestReady(example)).toBe(false);
+    expect(stripeTestReady(upsertDevVars(example, { STRIPE_SECRET_KEY: testKey }))).toBe(false);
+    expect(
+      stripeTestReady(
+        upsertDevVars(example, {
+          STRIPE_SECRET_KEY: testKey,
+          STRIPE_WEBHOOK_SECRET: webhookSecret,
+        }),
+      ),
+    ).toBe(true);
+    expect(
+      stripeTestReady(
+        upsertDevVars(example, {
+          STRIPE_SECRET_KEY: `sk_live_${'a'.repeat(30)}`,
+          STRIPE_WEBHOOK_SECRET: webhookSecret,
+        }),
+      ),
+    ).toBe(false);
+    expect(isWebhookSecret('whsec_')).toBe(false);
+  });
+});
+
+describe('output and settings', () => {
+  it('masks every Stripe secret in CLI output', () => {
+    const line = `Ready! Your webhook signing secret is ${webhookSecret} (key ${testKey}, ${restrictedTestKey})`;
+    const masked = maskSecrets(line);
+    expect(masked).not.toContain(webhookSecret);
+    expect(masked).not.toContain(testKey);
+    expect(masked).not.toContain(restrictedTestKey);
+    expect(masked).toContain('whsec_••••');
+    expect(masked).toContain('sk_test_••••');
+    expect(maskSecrets('--> checkout.session.completed [evt_1Abc]')).toBe(
+      '--> checkout.session.completed [evt_1Abc]',
+    );
+  });
+
+  it('forwards to the port pnpm dev gives the worker', () => {
+    const workerPackage = JSON.parse(
+      readFileSync(new URL('../../apps/worker/package.json', import.meta.url), 'utf8'),
+    );
+    expect(workerDevPort(workerPackage)).toBe(8787);
+    expect(workerDevPort({ scripts: { dev: 'wrangler dev --port 8797' } })).toBe(8797);
+    expect(workerDevPort(null)).toBe(8787);
+  });
+
+  it('forwards exactly the events the worker handles', () => {
+    const routes = readFileSync(
+      new URL('../../apps/worker/src/payments/routes.ts', import.meta.url),
+      'utf8',
+    );
+    for (const event of WEBHOOK_EVENTS) expect(routes).toContain(`'${event}'`);
+  });
+
+  it('runs the webhook forwarder with pnpm dev', () => {
+    const rootPackage = JSON.parse(
+      readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
+    );
+    expect(rootPackage.scripts.dev).toContain('node scripts/stripe/listen.mjs');
+    expect(rootPackage.scripts['stripe:connect']).toBe('node scripts/stripe/connect.mjs');
+  });
+});

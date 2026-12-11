@@ -12,7 +12,7 @@
     "build:demo": "pnpm --filter @lms/web build:demo",
     "deploy:demo": "pnpm build:demo && pnpm --filter @lms/worker deploy:demo",
     "ci": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
-    "dev": "concurrently --kill-others --names worker,web --prefix-colors blue,green \"pnpm --filter @lms/worker dev\" \"pnpm --filter @lms/web dev\"",
+    "dev": "concurrently --kill-others --names worker,web,stripe --prefix-colors blue,green,magenta \"pnpm --filter @lms/worker dev\" \"pnpm --filter @lms/web dev\" \"node scripts/stripe/listen.mjs\"",
     "db:migrate:local": "pnpm --filter @lms/worker db:migrate:local",
     "db:migrations:list:local": "pnpm --filter @lms/worker db:migrations:list:local",
     "format": "prettier --write .",
@@ -21,6 +21,8 @@
     "media:optimize": "zsh scripts/optimize-course-video.sh",
     "seed:sample": "node scripts/sample-data/seed-local.mjs",
     "seed:demo": "node scripts/sample-data/seed-local.mjs --demo",
+    "stripe:connect": "node scripts/stripe/connect.mjs",
+    "stripe:listen": "node scripts/stripe/listen.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "pnpm -r --if-present typecheck"

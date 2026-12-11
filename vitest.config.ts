@@ -7,7 +7,7 @@ export default defineConfig({
     coverage: {
       enabled: false,
     },
-    include: ['apps/**/*.test.ts', 'packages/**/*.test.ts'],
+    include: ['apps/**/*.test.ts', 'packages/**/*.test.ts', 'scripts/**/*.test.ts'],
     reporters: ['default'],
   },
 });
