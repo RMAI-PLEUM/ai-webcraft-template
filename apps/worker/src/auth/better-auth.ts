@@ -20,6 +20,7 @@ import { normalizeEmail } from './policy';
 import { protectOAuthWrite } from './oauth-storage';
 import { validAvatar } from '../members/avatar';
 import { AppError } from '../errors';
+import { recordIdSchema } from '../ids';
 
 export const activationBody = z.object({
   password: z.string().min(PASSWORD_MIN_LENGTH).max(PASSWORD_MAX_LENGTH),
@@ -109,7 +110,7 @@ async function communicationCourses(
   if (
     uniqueIds.length < 1 ||
     uniqueIds.length > 20 ||
-    uniqueIds.some((id) => !/^[a-f0-9-]{36}$/i.test(id))
+    uniqueIds.some((id) => !recordIdSchema.safeParse(id).success)
   )
     throw new Error('COURSE_COMMUNICATION_CONTEXT_MISSING');
   const courses: CommunicationCourse[] = [];

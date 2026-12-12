@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { AppError } from '../errors';
 import { contentPlainText, lessonContentSchema, slugSchema } from './model';
 import { getDraftCourse } from './repository';
+import { recordIdSchema } from '../ids';
 
 export const pageContentSchema = z.object({
   benefits: z
@@ -28,8 +29,8 @@ export const pageContentSchema = z.object({
 });
 export const emptyPage = { benefits: [], audience: [], notFor: [], faq: [] };
 const lessonSchema = z.object({
-  id: z.uuid(),
-  moduleId: z.uuid(),
+  id: recordIdSchema,
+  moduleId: recordIdSchema,
   slug: slugSchema,
   title: z.string().trim().min(1).max(160),
   summary: z.string().trim().max(1000),
@@ -41,7 +42,7 @@ export const editorInputSchema = z
   .object({
     revision: z.number().int().min(0).nullable(),
     course: z.object({
-      id: z.uuid(),
+      id: recordIdSchema,
       slug: slugSchema,
       title: z.string().trim().min(1).max(160),
       subtitle: z.string().trim().max(240).nullable(),
@@ -51,7 +52,7 @@ export const editorInputSchema = z
       modules: z
         .array(
           z.object({
-            id: z.uuid(),
+            id: recordIdSchema,
             title: z.string().trim().min(1).max(160),
             description: z.string().max(5000),
             lessons: z.array(lessonSchema).max(500),

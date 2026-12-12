@@ -1,5 +1,7 @@
 import { z } from 'zod';
 
+import { recordIdSchema } from '../ids';
+
 export const PAYMENT_EVENT_TYPES = [
   'PAYMENT_CONFIRMED',
   'REFUND_COMPLETED',
@@ -25,7 +27,7 @@ const party = z.strictObject({
 const resource = z.strictObject({
   fulfillment_id: stableId,
   resource_code: z.string().trim().min(1).max(80).nullable().default(null),
-  resource_id: z.uuid(),
+  resource_id: recordIdSchema,
   resource_type: z.literal('COURSE'),
 });
 const common = z.strictObject({

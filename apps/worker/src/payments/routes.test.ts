@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseRuntimeConfig } from '@lms/config';
 
@@ -105,7 +106,11 @@ async function sign(body: string, secret = webhookSecret, t = Math.floor(Date.no
   return `t=${t},v1=${hex}`;
 }
 
-function paidSession(id = 'evt_paid_000001', paymentIntent = 'payment-intent-fixture-1') {
+function paidSession(
+  id = 'evt_paid_000001',
+  paymentIntent = 'payment-intent-fixture-1',
+  paidCourse = { id: courseId, slug: 'sample-course' },
+) {
   return {
     id,
     type: 'checkout.session.completed',
@@ -118,8 +123,8 @@ function paidSession(id = 'evt_paid_000001', paymentIntent = 'payment-intent-fix
         amount_total: 149_000,
         currency: 'thb',
         metadata: {
-          lms_course_id: courseId,
-          lms_course_slug: 'sample-course',
+          lms_course_id: paidCourse.id,
+          lms_course_slug: paidCourse.slug,
           lms_environment: 'production',
           lms_namespace: namespace,
           price: '1490',
@@ -429,6 +434,52 @@ describe('Stripe webhook', () => {
       .prepare('SELECT status FROM entitlement WHERE resource_id = ?')
       .get(courseId) as { status: string };
     expect(after.status).not.toBe('ACTIVE');
+  });
+
+  it('opens, and on a full refund closes, every course that pnpm seed:sample creates', async () => {
+    const seed = readFileSync(
+      new URL('../../../../scripts/sample-data/seed-local.mjs', import.meta.url),
+      'utf8',
+    );
+    const sampleCourses = [
+      ...seed.matchAll(/^ {4}id: '(c-[a-z]+)',\r?\n {4}slug: '([a-z-]+)',/gm),
+    ].map((match) => ({ id: match[1]!, slug: match[2]! }));
+    expect(sampleCourses).toHaveLength(9);
+    const fixture = setup();
+    const status = (id: string) =>
+      (
+        fixture.sqlite.prepare('SELECT status FROM entitlement WHERE resource_id = ?').get(id) as
+          { status: string } | undefined
+      )?.status;
+    for (const [index, sample] of sampleCourses.entries()) {
+      course(fixture, sample.id, sample.slug, 790);
+      const paymentIntent = `payment-intent-sample-${index}`;
+      const paid = await webhook(
+        fixture,
+        paidSession(`evt_sample_paid_${index}`, paymentIntent, sample),
+      );
+      expect([sample.id, paid.status, await paid.json()]).toEqual([
+        sample.id,
+        200,
+        { status: 'COMPLETED' },
+      ]);
+      expect(status(sample.id)).toBe('ACTIVE');
+      const refund = await webhook(fixture, {
+        id: `evt_sample_refund_${index}`,
+        type: 'charge.refunded',
+        created: 1_762_909_200,
+        data: {
+          object: {
+            payment_intent: paymentIntent,
+            refunded: true,
+            amount_refunded: 149_000,
+            currency: 'thb',
+          },
+        },
+      });
+      expect(refund.status).toBe(200);
+      expect(status(sample.id)).not.toBe('ACTIVE');
+    }
   });
 
   it('keeps access after a partial refund', async () => {

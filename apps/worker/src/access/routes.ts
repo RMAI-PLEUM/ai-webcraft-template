@@ -19,6 +19,7 @@ import {
   previewEntitlementRevocation,
   resolveCourseAccess,
 } from './repository';
+import { recordIdSchema } from '../ids';
 
 const isoTimestamp = z
   .string()
@@ -26,7 +27,7 @@ const isoTimestamp = z
   .refine((value) => !Number.isNaN(Date.parse(value)), { message: 'Expected a valid timestamp' });
 const reason = z.string().trim().min(10).max(500);
 const manualGrantBody = z.object({
-  courseId: z.uuid(),
+  courseId: recordIdSchema,
   expiresAt: isoTimestamp.nullable().default(null),
   reason,
   sourceId: z.string().trim().min(8).max(120),
@@ -48,7 +49,7 @@ const accessBlockBody = z.discriminatedUnion('scopeType', [
     userId: z.string().trim().min(1).max(120),
   }),
   z.object({
-    courseId: z.uuid(),
+    courseId: recordIdSchema,
     expiresAt: isoTimestamp.nullable().default(null),
     reason,
     scopeType: z.literal('RESOURCE'),

@@ -20,6 +20,7 @@ import { normalizeEmail } from '../auth/policy';
 import { AppError } from '../errors';
 import type { AppEnvironment } from '../types';
 import { validAvatar } from './avatar';
+import { recordIdSchema } from '../ids';
 
 export { validAvatar } from './avatar';
 
@@ -46,7 +47,7 @@ const emailInviteInput = z
     email: z.email().max(254),
     firstName: z.string().trim().max(60).default(''),
     lastName: z.string().trim().max(60),
-    courseId: z.uuid(),
+    courseId: recordIdSchema,
     requestId: z.uuid(),
   })
   .strict();
@@ -320,7 +321,7 @@ export function registerMemberRoutes(app: Hono<AppEnvironment>) {
     );
     const input = body(
       z
-        .object({ courseId: z.uuid() })
+        .object({ courseId: recordIdSchema })
         .strict()
         .safeParse(await context.req.json().catch(() => null)),
     );

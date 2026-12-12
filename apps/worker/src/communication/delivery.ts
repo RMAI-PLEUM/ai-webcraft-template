@@ -2,6 +2,7 @@ import { parseRuntimeConfig, type RuntimeConfig } from '@lms/config';
 import { activeTheme, shop } from '@lms/shop';
 
 import { openCommunicationPayload, sha256 } from '../auth/security';
+import { recordIdSchema } from '../ids';
 import type { Bindings } from '../types';
 import { MAX_MAIL_ATTEMPTS, MAIL_RETRY_WINDOW_MS } from './operations';
 import { activationFailure, fixturePurchaseSql, reservedRecipientSql } from './diagnostics';
@@ -53,7 +54,7 @@ function parseCourses(value: unknown): CommunicationCourse[] | null {
       !('id' in entry) ||
       !('title' in entry) ||
       typeof entry.id !== 'string' ||
-      !/^[a-f0-9-]{36}$/i.test(entry.id) ||
+      !recordIdSchema.safeParse(entry.id).success ||
       typeof entry.title !== 'string' ||
       !entry.title.replace(/\s+/g, ' ').trim() ||
       entry.title.replace(/\s+/g, ' ').trim().length > 200
@@ -353,7 +354,7 @@ async function renderCommunicationMailBody(
       !payload ||
       !Array.isArray(payload.courseIds) ||
       payload.courseIds.length < 1 ||
-      !payload.courseIds.every((id) => typeof id === 'string' && /^[a-f0-9-]{36}$/i.test(id))
+      !payload.courseIds.every((id) => recordIdSchema.safeParse(id).success)
     )
       throw new Error('MAIL_PAYLOAD_INVALID');
     if (payload.version === 2) {
