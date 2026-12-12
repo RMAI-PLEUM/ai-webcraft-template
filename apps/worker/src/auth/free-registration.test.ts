@@ -109,7 +109,7 @@ describe('isolated free registration', () => {
       logical_key: string;
       status: string;
     };
-    expect(send).toHaveBeenCalledExactlyOnceWith(f.env, { freeRegistrationKey: job.logical_key });
+    expect(send).toHaveBeenCalledExactlyOnceWith(f.env, { activationKey: job.logical_key });
     expect(job.status).toBe('PENDING');
     send.mockRestore();
   });
@@ -132,7 +132,7 @@ describe('isolated free registration', () => {
     delete env.DEV_PROVISION_KEY;
     const recipients: unknown[] = [];
     await deliverCommunications(env, {
-      freeRegistrationKey: job.logical_key,
+      activationKey: job.logical_key,
       fetcher: async (_url, init) => {
         recipients.push((JSON.parse(String(init?.body)) as { to: unknown }).to);
         return Response.json({ id: 'provider-message' });

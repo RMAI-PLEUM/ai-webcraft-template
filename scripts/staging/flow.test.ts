@@ -37,6 +37,9 @@ async function setUp(world: ReturnType<typeof fakeWorld>, args: string[] = ['--y
   await visiting;
 }
 
+/** The simulated clock moves only while the command waits. */
+const ONLINE = fakeWorld().clock;
+
 const deploys = (world: ReturnType<typeof fakeWorld>) =>
   world.commands.filter(([command]) => command === 'deploy');
 
@@ -123,6 +126,26 @@ describe('pnpm staging:setup', () => {
     expect(world.databases).toHaveLength(1);
     expect(world.commands.some(([command]) => command === 'secret')).toBe(false);
     expect(deploys(world)).toEqual([['deploy', '--env', 'staging']]);
+  });
+
+  it('sends the password email as soon as the site is online', async () => {
+    const world = fakeWorld();
+    await setUp(world);
+    expect(world).toMatchObject({ mail: 'SENT', mailTo: OWNER, ownerRequests: 1 });
+    expect(world.clock - ONLINE).toBeLessThan(60_000);
+    expect(world.ownerSettings).toBeNull();
+    const id = /OWNER_BOOTSTRAP_APPROVAL_ID:(\S+)/.exec(deploys(world)[0]!.join(' '))![1]!;
+    expect(id).toMatch(/^setup-[0-9a-f]{24}$/);
+    expect(world.logs.join('\n')).not.toContain(id);
+  });
+
+  it('waits for the schedule of a shop made before the immediate email', async () => {
+    const world = fakeWorld();
+    world.olderShop = true;
+    await setUp(world);
+    expect(world).toMatchObject({ mail: 'SENT', mailTo: OWNER, ownerSettings: null });
+    expect(world.clock - ONLINE).toBeGreaterThanOrEqual(5 * 60_000);
+    expect(deploys(world)).toHaveLength(2);
   });
 
   it('takes the owner settings off again when the email never goes out', async () => {
