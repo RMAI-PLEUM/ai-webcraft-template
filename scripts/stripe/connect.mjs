@@ -32,6 +32,7 @@ import {
   classifyKey,
   findStripeCli,
   isWebhookSecret,
+  ownShopName,
   stripeTestReady,
   upsertDevVars,
 } from './lib.mjs';
@@ -40,13 +41,21 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const devVarsPath = join(root, 'apps', 'worker', '.dev.vars');
 const args = new Set(process.argv.slice(2));
 const PAGE_LIFETIME_MS = 20 * 60 * 1000;
+// The shop's own font files, served from this computer so the page loads nothing from the internet.
+const fontFolder = join(root, 'apps/web/node_modules/@fontsource-variable/noto-sans-thai/files');
+const FONTS = {
+  thai: join(fontFolder, 'noto-sans-thai-thai-wght-normal.woff2'),
+  latin: join(fontFolder, 'noto-sans-thai-latin-wght-normal.woff2'),
+};
+const COPY_ICON =
+  '<svg width="20" height="20" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5"/></svg>';
 
+/** The owner's own shop name, or '' until they have given one (never the template's sample name). */
 function shopName() {
   try {
-    const config = JSON.parse(readFileSync(join(root, 'shop.config.json'), 'utf8'));
-    return typeof config.shopName === 'string' ? config.shopName : 'ร้านของคุณ';
+    return ownShopName(readFileSync(join(root, 'apps', 'worker', 'wrangler.jsonc'), 'utf8'));
   } catch {
-    return 'ร้านของคุณ';
+    return '';
   }
 }
 
@@ -139,77 +148,157 @@ function escapeHtml(value) {
 }
 
 function page() {
+  const shop = name ? escapeHtml(name) : '';
   return `<!doctype html>
 <html lang="th">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>เชื่อม Stripe · ${escapeHtml(name)}</title>
+<title>เชื่อม Stripe · ${shop || 'ร้านของคุณ'}</title>
 <style>
-  :root { color-scheme: light; font-family: system-ui, "Noto Sans Thai", sans-serif; }
-  body { margin: 0; background: #f4f4f6; color: #1a1a1f; }
-  main { max-width: 560px; margin: 48px auto; padding: 32px; background: #fff; border-radius: 20px;
-    box-shadow: 0 10px 40px rgb(0 0 0 / 8%); }
-  .tag { display: inline-block; padding: 4px 12px; border-radius: 999px; background: #fff4d6;
-    color: #7a5200; font-size: 13px; font-weight: 700; }
-  h1 { margin: 14px 0 6px; font-size: 26px; }
-  p, li { line-height: 1.7; color: #45454f; }
-  ol { padding-left: 22px; }
-  a { color: #635bff; font-weight: 700; }
-  label { display: block; margin-top: 22px; font-weight: 700; }
-  input { box-sizing: border-box; width: 100%; margin-top: 8px; padding: 14px 16px; border: 1px solid #d0d0d8;
-    border-radius: 12px; font: inherit; font-family: ui-monospace, monospace; }
-  input:focus { outline: 2px solid #635bff; border-color: transparent; }
-  button { width: 100%; min-height: 52px; margin-top: 16px; border: 0; border-radius: 14px; background: #635bff;
-    color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
-  button:disabled { opacity: .6; cursor: progress; }
-  button.ghost { background: #fff; color: #635bff; border: 1px solid #c9c6ff; }
-  #paste { margin-top: 8px; font-size: 18px; }
-  #note { min-height: 1.7em; margin-top: 14px; font-weight: 600; }
-  #note.error { color: #b42318; }
-  #note.ok { color: #067647; }
-  small { display: block; margin-top: 18px; color: #6b6b75; line-height: 1.6; }
+  @font-face { font-family: 'Noto Sans Thai Variable'; font-weight: 100 900; font-display: swap;
+    src: url('/${token}/font/thai') format('woff2'); unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC; }
+  @font-face { font-family: 'Noto Sans Thai Variable'; font-weight: 100 900; font-display: swap;
+    src: url('/${token}/font/latin') format('woff2'); unicode-range: U+0000-00FF, U+2000-206F, U+2190-21FF; }
+  :root { color-scheme: light dark; --page: light-dark(#f5f5f5, #171717); --card: light-dark(#fff, #242424);
+    --ink: light-dark(#171717, #f7f7f7); --muted: light-dark(#595959, #c7c7c7); --line: light-dark(#e8e8e8, #3d3d3d);
+    --soft: light-dark(#f5f5f5, #303030); --stripe: light-dark(#635bff, #a5a0ff); --ok: light-dark(#256342, #8fd6ac);
+    --ok-soft: light-dark(#e8f4ed, #1f3a2a); --error: light-dark(#b42318, #ffb4a9); --error-soft: light-dark(#fef0ee, #43211d); }
+  * { box-sizing: border-box; min-width: 0; }
+  [hidden] { display: none !important; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; background: var(--page);
+    color: var(--ink); font: 16px/1.65 'Noto Sans Thai Variable', 'Noto Sans Thai', system-ui, sans-serif; }
+  main { width: 100%; max-width: 980px; background: var(--card); border: 1px solid var(--line); border-radius: 34px;
+    overflow: hidden; box-shadow: 0 18px 48px rgb(0 0 0 / 6%), 0 3px 10px rgb(0 0 0 / 4%); }
+  #connect { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+  .act { padding: clamp(24px, 5vw, 48px); }
+  .shop { display: flex; align-items: center; gap: 10px; margin: 0 0 20px; font-weight: 700; overflow-wrap: anywhere; }
+  .shop i { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 14px;
+    background: var(--ink); color: var(--card); font-style: normal; font-size: 18px; font-weight: 800; }
+  h1 { margin: 0 0 10px; font-size: clamp(27px, 4vw, 36px); line-height: 1.3; font-weight: 800; text-wrap: balance; }
+  p { margin: 0; color: var(--muted); }
+  ol { margin: 24px 0; padding: 0; list-style: none; display: grid; gap: 14px; counter-reset: step; }
+  li { counter-increment: step; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; }
+  li::before { content: counter(step); display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%;
+    background: var(--soft); font-size: 15px; font-weight: 700; line-height: 1; }
+  li b { display: block; font-weight: 700; }
+  li span { display: block; color: var(--muted); font-size: 15px; }
+  a { color: var(--stripe); font-weight: 700; text-underline-offset: 3px; }
+  button { width: 100%; min-height: 56px; padding: 12px 18px; border: 0; border-radius: 18px; background: var(--ink);
+    color: var(--card); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer;
+    transition: transform 160ms ease, box-shadow 160ms ease; }
+  button:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 10px 22px rgb(0 0 0 / 15%); }
+  button:disabled { opacity: .55; cursor: progress; }
+  :is(button, input, a, summary):focus-visible { outline: 3px solid var(--stripe); outline-offset: 3px; }
+  #note:empty { display: none; }
+  #note { margin-top: 14px; padding: 12px 16px; border-radius: 16px; background: var(--soft); color: var(--ink);
+    font-size: 15px; font-weight: 600; }
+  #note.error { background: var(--error-soft); color: var(--error); }
+  details { margin-top: 12px; }
+  summary { display: flex; align-items: center; min-height: 44px; color: var(--muted); font-size: 15px; cursor: pointer;
+    text-decoration: underline; text-underline-offset: 3px; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  label { grid-column: 1 / -1; color: var(--muted); font-size: 14px; }
+  input { width: 100%; min-height: 48px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 16px;
+    background: var(--soft); color: var(--ink); font: inherit; }
+  #go { width: auto; min-height: 48px; border-radius: 16px; font-size: 16px; }
+  .see { display: flex; flex-direction: column; justify-content: center; gap: 18px; padding: clamp(24px, 4vw, 40px);
+    background: #635bff; color: #fff; }
+  .see p { color: #fff; font-weight: 600; text-wrap: balance; }
+  .see small { color: #e6e4ff; font-size: 13px; line-height: 1.6; }
+  .win { border-radius: 20px; overflow: hidden; background: #fff; color: #171717; box-shadow: 0 22px 44px rgb(20 10 90 / 32%); }
+  .bar { display: flex; gap: 6px; padding: 12px 16px; background: #eeeef4; }
+  .bar i { width: 10px; height: 10px; border-radius: 50%; background: #cdcdd8; }
+  .win h2 { margin: 0; padding: 16px 18px 10px; font-size: 18px; }
+  .key { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 12px 18px;
+    border-top: 1px solid #ececf2; font-size: 14px; line-height: 1.45; }
+  .key b { display: block; }
+  .key code { color: #595959; font: 13px ui-monospace, Consolas, monospace; }
+  .key em { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid #dcdce6; border-radius: 12px; color: #8a8a96; }
+  .key.off { opacity: .45; }
+  .key.on { background: #f2f1ff; }
+  .key.on em { border: 0; background: #635bff; color: #fff; box-shadow: 0 0 0 6px #d9d6ff; }
+  svg { display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  #done { max-width: 620px; margin: 0 auto; padding: clamp(36px, 7vw, 72px) 24px; text-align: center; }
+  #done .tick { display: grid; place-items: center; width: 84px; height: 84px; margin: 0 auto 22px; border-radius: 28px;
+    background: var(--ok-soft); color: var(--ok); }
+  #done .card { display: grid; gap: 2px; margin: 26px 0; padding: 20px; border-radius: 24px; background: var(--soft); }
+  #done .card b { font-size: clamp(21px, 5.6vw, 30px); font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+  #done .card span { color: var(--muted); font-size: 15px; }
+  @media (max-width: 760px) {
+    body { place-items: start center; padding: 12px; }
+    main { border-radius: 28px; }
+    #connect { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (prefers-reduced-motion: reduce) { button { transition: none; } button:hover:not(:disabled) { transform: none; } }
 </style>
 </head>
 <body>
 <main>
-  <span class="tag">โหมดทดสอบ · ไม่มีเงินจริง</span>
-  <h1>เชื่อม Stripe ให้ ${escapeHtml(name)}</h1>
-  <p>ทำครั้งเดียว แล้วปุ่มซื้อคอร์สในร้านจะพาไปหน้าชำระเงินของ Stripe จ่ายด้วยบัตรทดสอบได้ทันที</p>
-  <ol>
-    <li>หน้า API keys ของ Stripe (โหมดทดสอบ) เปิดให้แล้วในอีกแท็บ ถ้าไม่เห็น <a href="${STRIPE_API_KEYS_URL}" target="_blank" rel="noopener noreferrer">กดเปิดตรงนี้</a> (ถ้า Stripe ให้ล็อกอินก่อน ล็อกอินแล้วยังไม่เห็นหน้า API keys ให้กดลิงก์นี้อีกครั้ง)</li>
-    <li>ที่แถว <b>Secret key</b> กดปุ่มก๊อป (คีย์ขึ้นต้นด้วย <code>sk_test_</code>)</li>
-    <li>กลับมาที่หน้านี้ แล้วกดปุ่ม <b>วางคีย์แล้วเชื่อม</b> (ถ้าเบราว์เซอร์ถามเรื่องคลิปบอร์ด ให้กดอนุญาต)</li>
-  </ol>
-  <button id="paste" type="button">วางคีย์แล้วเชื่อม</button>
-  <form id="form" autocomplete="off">
-    <label for="key">หรือวางเองในช่องนี้ (Ctrl+V หรือ ⌘V แล้วระบบจะเชื่อมให้เอง)</label>
-    <input id="key" name="key" type="password" spellcheck="false" autocomplete="off" placeholder="sk_test_…" required>
-    <button id="go" type="submit" class="ghost">เชื่อม Stripe</button>
-    <p id="note" role="status" aria-live="polite"></p>
-  </form>
-  <small>คีย์จะถูกเก็บในไฟล์ของร้านในเครื่องนี้เท่านั้น (apps/worker/.dev.vars) ไม่แสดงบนจอ ไม่ส่งเข้าแชต และไม่ขึ้น GitHub คีย์รับเงินจริง (sk_live_) ใช้ตอนเอาร้านขึ้นเว็บจริง ไม่ต้องวางที่นี่</small>
+  <div id="connect">
+    <section class="act">
+      ${shop ? `<p class="shop"><i aria-hidden="true">${escapeHtml([...name][0].toUpperCase())}</i>${shop}</p>` : ''}
+      <h1>เชื่อมปุ่มซื้อกับ Stripe</h1>
+      <p>โหมดทดสอบ ไม่มีเงินจริง ทำครั้งเดียวแล้วลองซื้อคอร์สได้เลย</p>
+      <ol>
+        <li><div><b>ไปที่แท็บ Stripe</b><span>เปิดไว้ให้แล้ว ถ้าไม่เห็นหรือเพิ่งล็อกอินเสร็จ <a href="${STRIPE_API_KEYS_URL}" target="_blank" rel="noopener noreferrer">เปิดหน้านี้อีกครั้ง</a></span></div></li>
+        <li><div><b>กดก๊อปที่แถว Secret key</b><span>คีย์ขึ้นต้นด้วย sk_test_</span></div></li>
+        <li><div><b>กลับมากดปุ่มนี้</b><span>ถ้า Chrome ถามเรื่องคลิปบอร์ด ให้กดอนุญาต</span></div></li>
+      </ol>
+      <button id="paste" type="button">วางคีย์แล้วเชื่อม</button>
+      <p id="note" role="status" aria-live="polite"></p>
+      <details id="manual">
+        <summary>กดปุ่มแล้วไม่ได้ผล วางคีย์เอง</summary>
+        <form id="form" autocomplete="off">
+          <label for="key">คลิกช่องนี้ แล้วกด Ctrl+V (Mac: ⌘V)</label>
+          <input id="key" name="key" type="password" spellcheck="false" autocomplete="off" placeholder="sk_test_…" required>
+          <button id="go" type="submit">เชื่อม</button>
+        </form>
+      </details>
+    </section>
+    <aside class="see">
+      <p>ในหน้า Stripe มองหาแถวนี้ แล้วกดปุ่มก๊อป</p>
+      <div class="win" aria-hidden="true">
+        <div class="bar"><i></i><i></i><i></i></div>
+        <h2>API keys</h2>
+        <div class="key off"><div><b>Publishable key</b><code>pk_test_••••••</code></div><em>${COPY_ICON}</em></div>
+        <div class="key on"><div><b>Secret key</b><code>sk_test_••••••</code></div><em>${COPY_ICON}</em></div>
+      </div>
+      <small>ภาพตัวอย่าง หน้าจริงอาจต่างเล็กน้อย<br>คีย์เก็บอยู่ในเครื่องนี้เท่านั้น ไม่แสดงบนจอ ไม่ส่งเข้าแชต และไม่ขึ้น GitHub ส่วนคีย์รับเงินจริง (sk_live_) ยังไม่ใช้ในหน้านี้</small>
+    </aside>
+  </div>
+  <section id="done" hidden tabindex="-1">
+    <div class="tick" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <h1>${shop ? `${shop} เชื่อม Stripe แล้ว` : 'เชื่อม Stripe แล้ว'}</h1>
+    <p>ปิดหน้านี้แล้วกลับไปที่ Claude ได้เลย พอร้านเปิดใหม่ ลองกดซื้อคอร์สด้วยบัตรทดสอบใบนี้</p>
+    <div class="card"><b>4242 4242 4242 4242</b><span>วันหมดอายุในอนาคต และ CVC 3 ตัวอะไรก็ได้</span></div>
+  </section>
 </main>
 <script>
   const form = document.getElementById('form');
   const note = document.getElementById('note');
   const go = document.getElementById('go');
   const paste = document.getElementById('paste');
+  const manual = document.getElementById('manual');
   let busy = false;
+  function say(text, kind) {
+    note.className = kind || '';
+    note.textContent = text;
+  }
   paste.addEventListener('click', async () => {
     let text = '';
     try {
       text = await navigator.clipboard.readText();
     } catch {
-      note.className = 'error';
-      note.textContent = 'เบราว์เซอร์ไม่ให้อ่านคลิปบอร์ด คลิกช่องข้างล่างแล้วกด Ctrl+V (Mac: ⌘V) แทน';
+      say('เบราว์เซอร์ไม่ให้อ่านคลิปบอร์ด คลิกช่องข้างล่างแล้วกด Ctrl+V (Mac: ⌘V) แทน', 'error');
+      manual.open = true;
       form.key.focus();
       return;
     }
     if (!text.trim()) {
-      note.className = 'error';
-      note.textContent = 'ยังไม่ได้ก๊อปคีย์ กดปุ่มก๊อปที่แถว Secret key ในหน้า Stripe ก่อน';
+      say('ยังไม่ได้ก๊อปคีย์ กดปุ่มก๊อปที่แถว Secret key ในหน้า Stripe ก่อน', 'error');
       return;
     }
     form.key.value = text.trim();
@@ -225,8 +314,7 @@ function page() {
     busy = true;
     go.disabled = true;
     paste.disabled = true;
-    note.className = '';
-    note.textContent = 'กำลังตรวจคีย์กับ Stripe…';
+    say('กำลังตรวจคีย์กับ Stripe…');
     try {
       const response = await fetch(location.pathname + '/connect', {
         method: 'POST',
@@ -236,20 +324,18 @@ function page() {
       const result = await response.json();
       if (result.ok) {
         form.key.value = '';
-        form.key.disabled = true;
-        paste.hidden = true;
-        go.hidden = true;
         try { await navigator.clipboard.writeText(''); } catch {}
-        note.className = 'ok';
-        note.textContent = 'เชื่อม Stripe โหมดทดสอบแล้ว ✓ ปิดหน้านี้แล้วกลับไปที่ Claude ได้เลย';
+        document.getElementById('connect').hidden = true;
+        const done = document.getElementById('done');
+        done.hidden = false;
+        done.focus();
         return;
       }
-      note.className = 'error';
-      note.textContent = result.message || 'เชื่อมไม่สำเร็จ ลองอีกครั้ง';
+      say(result.message || 'เชื่อมไม่สำเร็จ ลองอีกครั้ง', 'error');
     } catch {
-      note.className = 'error';
-      note.textContent = 'หน้านี้หมดอายุแล้ว ให้ Claude เปิดหน้าเชื่อม Stripe ใหม่';
+      say('หน้านี้หมดอายุแล้ว ให้ Claude เปิดหน้าเชื่อม Stripe ใหม่', 'error');
     }
+    form.key.value = '';
     busy = false;
     go.disabled = false;
     paste.disabled = false;
@@ -264,7 +350,7 @@ function send(response, status, type, body) {
     'Content-Type': type,
     'Cache-Control': 'no-store',
     'Content-Security-Policy':
-      "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'",
+      "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; font-src 'self'; connect-src 'self'; form-action 'none'; frame-ancestors 'none'",
     'Referrer-Policy': 'no-referrer',
     'X-Content-Type-Options': 'nosniff',
   });
@@ -292,6 +378,10 @@ const server = createServer(async (request, response) => {
   const path = new URL(request.url ?? '/', origin).pathname;
   if (request.method === 'GET' && path === `/${token}`) {
     return send(response, 200, 'text/html; charset=utf-8', page());
+  }
+  const font = Object.keys(FONTS).find((subset) => path === `/${token}/font/${subset}`);
+  if (request.method === 'GET' && font && existsSync(FONTS[font])) {
+    return send(response, 200, 'font/woff2', readFileSync(FONTS[font]));
   }
   if (request.method !== 'POST' || path !== `/${token}/connect`) {
     return send(response, 404, 'text/plain', '');

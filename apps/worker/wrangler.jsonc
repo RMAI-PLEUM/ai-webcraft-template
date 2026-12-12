@@ -43,6 +43,7 @@
     },
     "staging": {
       // Replace every "REPLACE_..." value before the first `wrangler deploy --env staging`.
+      // "name" is the first part of the test address: use your shop's English name, e.g. "mali-cake".
       "name": "course-shop-staging",
       "workers_dev": true,
       "preview_urls": false,
