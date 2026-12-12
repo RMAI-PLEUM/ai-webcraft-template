@@ -29,7 +29,7 @@ describe('payment page look', () => {
     });
     // A dark-first theme gives a dark order panel; serif headings get Stripe's Thai serif.
     expect(brandFor({ theme: 'B1' })).toMatchObject({ backgroundColor: '#111111', font: 'pridi' });
-    expect(brandFor({ theme: 'E1' }).corners).toBe('rectangular');
+    expect(brandFor({ theme: 'E1' }).corners).toBe('rounded');
     expect(brandFor({ theme: 'F1' }).corners).toBe('pill');
   });
 

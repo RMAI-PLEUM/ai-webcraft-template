@@ -22,7 +22,7 @@
   "tokens": {
     "fontFamily": "IBM Plex Sans Thai",
     "fontStylesheet": "https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap",
-    "radius": "6px",
+    "radius": "14px",
     "scheme": "light",
     "light": {
       "page": "#ffffff",

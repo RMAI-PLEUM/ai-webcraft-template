@@ -93,7 +93,7 @@
   width: 22px;
   height: 22px;
   border: 2px solid var(--shop-ink);
-  border-radius: 4px;
+  border-radius: 7px;
   color: var(--shop-accent-ink);
   font-size: 14px;
   font-weight: 700;
@@ -167,7 +167,7 @@
 }
 
 .hb-reading-cover {
-  border-radius: 2px 6px 6px 2px;
+  border-radius: 5px 12px 12px 5px;
   box-shadow:
     inset 5px 0 0 rgb(0 0 0 / 18%),
     0 8px 18px rgb(0 0 0 / 18%);
@@ -214,7 +214,7 @@
 }
 
 .hb-book-cover {
-  border-radius: 2px 6px 6px 2px;
+  border-radius: 5px 12px 12px 5px;
   box-shadow:
     inset 7px 0 0 rgb(0 0 0 / 22%),
     inset 9px 0 0 rgb(255 255 255 / 12%),
@@ -533,6 +533,12 @@
 
 .hb-table-wrap {
   overflow-x: auto;
+  border: 1px solid var(--shop-line);
+  border-radius: var(--shop-radius);
+}
+
+.hb-table tbody tr:last-child > * {
+  border-bottom: 0;
 }
 
 .hb-table {
@@ -588,9 +594,10 @@
 
 .hb-weeks > li {
   padding: 14px 14px 16px;
+  border: 1px solid var(--shop-line);
   border-top: 5px solid var(--shop-accent);
+  border-radius: var(--shop-radius);
   background: var(--shop-surface);
-  box-shadow: 0 1px 0 var(--shop-line);
 }
 
 .hb-weeks h3 {
@@ -615,7 +622,7 @@
   width: 100%;
   padding: 6px 4px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--shop-radius-small);
   background: none;
   color: inherit;
   font: inherit;
@@ -664,9 +671,9 @@
   position: absolute;
   top: 1px;
   left: 0;
-  padding: 0 6px;
+  padding: 0 8px;
   border: 1px solid var(--shop-accent);
-  border-radius: 4px;
+  border-radius: 999px;
   color: var(--shop-accent);
   font-size: 13px;
   font-weight: 700;
@@ -689,14 +696,16 @@
   align-items: start;
   overflow: hidden;
   border: 1px solid var(--shop-line);
+  border-top: 6px solid var(--shop-accent);
   border-radius: 18px;
   background: var(--shop-surface);
   box-shadow: 0 10px 24px -16px rgb(0 0 0 / 35%);
 }
 
 .hb-recipe .hb-recipe-art {
-  width: 100%;
-  border-radius: 0;
+  width: auto;
+  margin: 12px 0 12px 12px;
+  border-radius: var(--shop-radius);
 }
 
 /* A designed poster keeps its title, which sits at the top. */
@@ -709,7 +718,6 @@
   align-content: start;
   gap: 10px;
   padding: 20px 22px 22px;
-  border-top: 6px solid var(--shop-accent);
 }
 
 .hb-recipe-body h2 {

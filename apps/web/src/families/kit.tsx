@@ -170,9 +170,9 @@ export { lessonPictureUrl } from '../course-art';
 /**
  * A lesson tile. With a lesson that has a picture it shows that picture with a small number
  * badge; otherwise (or when the picture cannot load) it is a designed tile: a large lesson
- * number on the theme's accent with a thin strip of the course art along one edge, so a list
- * of lessons never repeats one picture. The strip shows the right side of the landscape art,
- * away from a designed title.
+ * number on the theme's accent beside an inset picture from the course art (above the number
+ * in square and tall tiles). The picture is framed on the person or product, away from a
+ * designed title, so a face is never cut in half and never lies under the number.
  */
 export function LessonTile({
   course,
@@ -217,6 +217,8 @@ export function LessonTile({
     );
   }
   const art = courseArtSource(course, 'landscape');
+  // Where the person or product is: right of a landscape title, below a poster title.
+  const kind = !art?.titled ? 'cover' : art.cropped ? 'poster' : 'titled';
   return (
     <span
       className={`kit-lesson-tile is-${shape} ${className}`.trim()}
@@ -224,7 +226,7 @@ export function LessonTile({
       aria-hidden="true"
     >
       {art && (
-        <span className="kit-lesson-strip">
+        <span className="kit-lesson-strip" data-art={kind}>
           <img src={art.url} alt="" loading="lazy" decoding="async" />
         </span>
       )}
@@ -338,7 +340,12 @@ export function CourseTile({
   onOpen?: ((course: LearningCourseSummary) => void) | undefined;
   extra?: ReactNode;
 }) {
-  const shape: ArtShape = card === 'poster' || card === 'book' ? 'poster' : 'landscape';
+  // A square tile takes the designed poster: a landscape title would lose both its ends.
+  const poster =
+    card === 'poster' ||
+    card === 'book' ||
+    (card === 'square' && Boolean(courseExtras(course.slug).poster));
+  const shape: ArtShape = poster ? 'poster' : 'landscape';
   const percent = course.access.allowed ? (course.progress?.percent ?? 0) : null;
   return (
     <article

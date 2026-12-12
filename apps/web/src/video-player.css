@@ -47,10 +47,10 @@
 }
 .player-big-play {
   display: grid;
-  width: 66px;
-  height: 48px;
+  width: 68px;
+  height: 68px;
   place-items: center;
-  border-radius: 12px;
+  border-radius: 50%;
   background: var(--player-background);
   box-shadow: 0 1px 8px rgb(0 0 0 / 12%);
 }
@@ -94,7 +94,7 @@
   place-items: center;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: 50%;
   background: transparent;
 }
 .player-button:hover,
@@ -141,6 +141,11 @@
   cursor: pointer;
   accent-color: var(--player-foreground);
   touch-action: pan-y;
+}
+/* theme.css fills every input in the dark scheme; the seek bar and volume stay clear. */
+.custom-video-player .player-toolbar .player-volume,
+.custom-video-player .player-controls .player-seek {
+  background: transparent;
 }
 .player-seek::-webkit-slider-runnable-track {
   height: 4px;
@@ -300,6 +305,16 @@
 @container (max-width: 580px) {
   .player-volume {
     display: none;
+  }
+  /* Smaller and higher, clear of the control row. */
+  .player-big-play {
+    width: 54px;
+    height: 54px;
+    transform: translateY(-22px);
+  }
+  .player-big-play svg {
+    width: 26px;
+    height: 26px;
   }
 }
 @container (max-width: 380px) {

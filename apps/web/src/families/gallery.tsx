@@ -174,7 +174,12 @@ function LessonShot({
       className="gal-shot is-number"
       style={{ '--gal-ratio': ratio ?? '16 / 9' } as CSSProperties}
     >
-      <LessonTile course={course} number={number} lesson={lesson} />
+      <LessonTile
+        course={course}
+        number={number}
+        lesson={lesson}
+        shape={ratio === '1 / 1' ? 'square' : ratio === '4 / 5' ? 'portrait' : 'landscape'}
+      />
       {children}
     </span>
   );

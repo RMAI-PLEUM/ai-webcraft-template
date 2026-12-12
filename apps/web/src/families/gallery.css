@@ -220,20 +220,24 @@
 }
 
 .gal-v-masonry .gal-shot {
-  border-radius: 16px;
+  border-radius: var(--shop-radius);
 }
 
 /* D2: square portfolio tiles; hovering reveals the title and the progress ring. */
 .gal-grid.is-tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
 }
 
 .gal-grid.is-tiles .gal-shot,
 .gal-grid.is-tiles .course-image {
   aspect-ratio: 1;
-  border-radius: 0;
+}
+
+.gal-grid.is-tiles .gal-tile > a {
+  overflow: hidden;
+  border-radius: var(--shop-radius);
 }
 
 .gal-grid.is-tiles .gal-tile > a {
@@ -329,7 +333,7 @@
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
-  border-radius: var(--shop-radius);
+  border-radius: calc(var(--shop-radius) + 8px);
 }
 
 .gal-look-track::-webkit-scrollbar {
@@ -353,7 +357,8 @@
 
 /* The cover keeps its own shape, so a designed title is never cut. */
 .gal-slide-art {
-  border-radius: 0;
+  margin: 14px;
+  border-radius: var(--shop-radius);
 }
 
 .gal-slide-text {
@@ -482,7 +487,8 @@
 .gal-bento {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  grid-auto-rows: 200px;
+  /* Rows grow when a cover needs more room, so no designed title or head is ever cut. */
+  grid-auto-rows: minmax(200px, auto);
   grid-auto-flow: dense;
   gap: 16px;
 }
@@ -509,6 +515,51 @@
 .gal-bento .gal-shot .course-image {
   height: 100%;
   aspect-ratio: auto;
+}
+
+.gal-bento > .gal-tile.is-course > a:has(.course-image[data-titled]) {
+  grid-template-rows: auto auto;
+  align-content: start;
+  height: auto;
+}
+
+.gal-bento .gal-shot .course-image[data-titled] {
+  height: auto;
+  aspect-ratio: 3 / 2;
+}
+
+.gal-bento .gal-shot .course-image-poster[data-titled] {
+  aspect-ratio: 2 / 3;
+}
+
+/* Lesson cells are tall enough for a whole scene; a wide one fills the same row. */
+.gal-bento > .gal-tile.is-lesson > a {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+
+.gal-bento .is-lesson:not(.is-wide) .gal-shot {
+  aspect-ratio: 5 / 4;
+}
+
+.gal-bento .is-lesson.is-wide .gal-shot {
+  min-height: 150px;
+}
+
+/* The number is sized by the cell's height too, so a low, wide cell never cuts it off. */
+.gal-bento .gal-shot .kit-lesson-tile {
+  height: 100%;
+  aspect-ratio: auto;
+  container-type: size;
+}
+
+.gal-bento .kit-lesson-strip {
+  inset: 6px 6px 6px auto;
+  width: min(40%, 70cqh);
+}
+
+.gal-bento .kit-lesson-mark b,
+.gal-bento .kit-lesson-badge b {
+  font-size: clamp(20px, min(22cqw, 32cqh), 72px);
 }
 
 .gal-bento .gal-caption strong {
@@ -717,16 +768,12 @@
 }
 
 .gal-lesson-grid.is-tiles {
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 12px;
 }
 
 .gal-lesson-grid.is-tiles .course-image {
   aspect-ratio: 1;
-}
-
-.gal-lesson-grid.is-tiles .gal-shot {
-  border-radius: 0;
 }
 
 .gal-lesson-grid.is-tiles .gal-caption {
@@ -876,7 +923,7 @@
 }
 
 .gal-stage {
-  border-radius: 12px;
+  border-radius: var(--shop-radius);
 }
 
 .gal-stage.is-still {
@@ -974,7 +1021,7 @@
 }
 
 .gal-filmstrip .gal-shot {
-  border-radius: 8px;
+  border-radius: var(--shop-radius-small);
   opacity: 0.6;
   transition: opacity 0.2s ease;
 }
@@ -1022,7 +1069,7 @@
 .gal-filmstrip .kit-lesson-tile,
 .gal-lesson-tiles .kit-lesson-tile,
 .gal-bento-room .kit-lesson-tile {
-  border-radius: 8px;
+  border-radius: var(--shop-radius-small);
 }
 
 .gal-filmstrip .kit-lesson-tile {
@@ -1208,7 +1255,7 @@
   min-width: 0;
   padding: 14px;
   border: 1px solid rgb(255 255 255 / 12%);
-  border-radius: 16px;
+  border-radius: calc(var(--shop-radius) + 4px);
   background: #1b1b1b;
 }
 
@@ -1371,7 +1418,7 @@
 @media (max-width: 899px) {
   .gal-bento {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    grid-auto-rows: 180px;
+    grid-auto-rows: minmax(180px, auto);
   }
 
   .gal-lesson-grid.is-bento {
@@ -1381,6 +1428,10 @@
   .gal-slide {
     grid-template-columns: 1fr;
     min-height: 0;
+  }
+
+  .gal-slide-art {
+    margin: 10px 10px 0;
   }
 }
 
@@ -1420,7 +1471,7 @@
   }
 
   .gal-bento {
-    grid-auto-rows: 160px;
+    grid-auto-rows: minmax(160px, auto);
     gap: 10px;
   }
 
@@ -1437,9 +1488,13 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* Above the player's control row, so neither covers the other. */
   .gal-arrow {
     position: absolute;
-    top: 50%;
+    top: 28%;
+    border-color: transparent;
+    background: rgb(0 0 0 / 55%);
+    color: #fff;
     z-index: 2;
     width: 40px;
     height: 40px;

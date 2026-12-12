@@ -22,7 +22,7 @@
   "tokens": {
     "fontFamily": "Noto Serif Thai",
     "fontStylesheet": "https://fonts.googleapis.com/css2?family=Noto+Serif+Thai:wght@400;500;600;700&display=swap",
-    "radius": "4px",
+    "radius": "16px",
     "scheme": "dark",
     "light": {
       "page": "#f6f5f3",

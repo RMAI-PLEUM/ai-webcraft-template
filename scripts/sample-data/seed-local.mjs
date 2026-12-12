@@ -2,7 +2,7 @@
 /**
  * Fills the LOCAL database with sample data so every layout (A–F) has something to show:
  * 9 courses with titled covers, 226 lessons (ten sections of two or three lessons per course, see
- * ./outlines.mjs; each lesson with its own content; 12 also with a picture and sample clip; the
+ * ./outlines.mjs; each lesson with its own content; 78 also with a picture and 12 with a sample clip; the
  * first section and one lesson of the second free to watch), course files (small PDFs), a
  * teacher, a student with progress, and a few community posts.
  *
@@ -572,11 +572,12 @@ async function main() {
   d1File(`${sql.join('\n')}\n`);
 
   const lessonCount = Object.values(lessonIds).flat().length;
-  const withClips = Object.values(lessonIds)
-    .flat()
-    .filter((lesson) => existsSync(join(here, 'clips', `${lesson}.mp4`))).length;
+  const countWith = (folder, extension) =>
+    Object.values(lessonIds)
+      .flat()
+      .filter((lesson) => existsSync(join(here, folder, `${lesson}.${extension}`))).length;
   console.log(
-    `Sample data is ready: ${courses.length} courses, ${lessonCount} lessons (${withClips} with pictures and clips),`,
+    `Sample data is ready: ${courses.length} courses, ${lessonCount} lessons (${countWith('lessons', 'webp')} with pictures, ${countWith('clips', 'mp4')} with clips),`,
   );
   console.log('course files, community posts and 4 accounts.');
   console.log('Accounts: teacher@example.com (owner), student@example.com (student),');
