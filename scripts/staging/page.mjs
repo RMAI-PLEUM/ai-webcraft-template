@@ -53,7 +53,7 @@ export function openInBrowser(target) {
     return run('cmd.exe', ['/c', 'start', '', target]);
   }
   if (process.platform === 'darwin')
-    return chrome ? run('open', ['-a', 'Google Chrome', target]) : run('open', [target]);
+    return chrome ? run('open', ['-a', chrome, target]) : run('open', [target]);
   return run('xdg-open', [target]);
 }
 

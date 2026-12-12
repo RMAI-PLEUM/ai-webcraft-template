@@ -24,3 +24,23 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm db:migrate:local
       - run: pnpm run ci
+
+  # The same code on a Mac. Public copies only: in a private repository Mac minutes use up the free
+  # allowance ten times faster, so a shop made from this template skips it.
+  mac:
+    if: ${{ !github.event.repository.private }}
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11.19.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm db:migrate:local
+      - run: pnpm test
+      - run: pnpm build

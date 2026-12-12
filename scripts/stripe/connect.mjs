@@ -86,7 +86,7 @@ if (!stripeCli) {
     process.platform === 'win32'
       ? 'winget install --id Stripe.StripeCli -e'
       : process.platform === 'darwin'
-        ? 'brew install stripe/stripe-cli/stripe'
+        ? 'curl -fsSL https://cli.stripe.com/install.sh | sh'
         : 'ดูวิธีติดตั้งที่ https://docs.stripe.com/stripe-cli';
   console.error(
     `ยังไม่มี Stripe CLI ในเครื่องนี้ ติดตั้งก่อนด้วย: ${install}\nแล้วเปิดหน้าต่างคำสั่งใหม่ จากนั้นรัน pnpm stripe:connect อีกครั้ง`,
@@ -445,7 +445,7 @@ function openInBrowser(target) {
     return run('cmd.exe', ['/c', 'start', '', target]);
   }
   if (process.platform === 'darwin') {
-    return chrome ? run('open', ['-a', 'Google Chrome', target]) : run('open', [target]);
+    return chrome ? run('open', ['-a', chrome, target]) : run('open', [target]);
   }
   return run('xdg-open', [target]);
 }
