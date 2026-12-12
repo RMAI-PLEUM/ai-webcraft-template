@@ -190,6 +190,32 @@ pnpm run ci   # ตรวจตามลำดับ: format, lint, typecheck, t
 
 ทำ staging ให้ใช้งานได้ครบก่อนเสมอ
 
+### staging แบบอัตโนมัติ (แนะนำ)
+
+ใส่ชื่อร้านภาษาอังกฤษใน `APP_NAME` และ `name` ของส่วน `staging` ใน [`apps/worker/wrangler.jsonc`](apps/worker/wrangler.jsonc) ล็อกอิน `npx wrangler login` (ในโฟลเดอร์ `apps/worker`) แล้วรันที่ root ของ repo:
+
+```bash
+pnpm staging:setup                                                  # ดูแผนและที่อยู่เว็บ ยังไม่เปลี่ยนอะไร
+pnpm staging:setup --yes https://mali-cake.<ชื่อบัญชี>.workers.dev   # ทำส่วนที่ยังขาดทั้งหมด
+pnpm staging:stripe                                                 # เชื่อม Stripe โหมดทดสอบ (หลัง pnpm stripe:connect)
+```
+
+คำสั่งที่มี `--yes` จะเปิดหน้าเล็ก ๆ ในเครื่อง คุณทำแค่ 3 อย่าง:
+
+1. ก๊อปโทเค็น Cloudflare มาวาง 1 ครั้ง (หน้า Cloudflare เลือกสิทธิ์ไว้ให้แล้ว)
+2. กดอนุญาตใน Resend
+3. เปิดอีเมล แล้วตั้งรหัสผ่านเจ้าของร้านเอง
+
+ที่เหลือสคริปต์ทำให้: ฐานข้อมูล D1, R2 3 bucket และ CORS, Turnstile, `BETTER_AUTH_SECRET`, secret ทุกตัว, ตาราง, build, deploy และบัญชีเจ้าของร้าน (ใส่ค่าชั่วคราวแล้วเอาออกให้) ส่วน `pnpm staging:stripe` ใช้คีย์ทดสอบในเครื่องสร้าง webhook ให้ ไม่ต้องก๊อปอะไร
+
+- ค่าลับส่งเข้า Cloudflare โดยตรง ไม่แสดงบนจอ ไม่เขียนลงไฟล์ และไม่อยู่ในคำสั่ง
+- หยุดกลางทางแล้วรันคำสั่งเดิมซ้ำได้ ทำเฉพาะส่วนที่ยังขาด
+- แตะเฉพาะ `staging` ไม่แตะ `production`
+- โทเค็น Cloudflare มีสิทธิ์อ่านและแก้ R2 ทุก bucket ในบัญชี ถ้าอยากจำกัดเฉพาะ 3 bucket ให้สร้าง R2 API token เองแล้วใส่ secret ตามขั้นตอนข้างล่าง
+- คีย์หายหรือหลุด: ลบในเว็บของ Cloudflare หรือ Resend แล้วรันคำสั่งเดิมต่อท้ายด้วย `--again r2` หรือ `--again resend`
+
+### ทำเองทีละขั้น (production หรือเมื่อแบบอัตโนมัติใช้ไม่ได้)
+
 ทุกคำสั่งด้านล่างรันในโฟลเดอร์ `apps/worker` หลังจาก `npx wrangler login` แล้ว
 
 1. **ฐานข้อมูล D1:** รัน `npx wrangler d1 create course-shop-staging` แล้วนำ `database_id` ที่ได้ไปใส่ใน `wrangler.jsonc`
@@ -305,6 +331,10 @@ npx wrangler r2 bucket delete lms-template-demo-staging-media-files
 
 กดซื้อคอร์สที่ยังไม่ได้ลงทะเบียน จ่ายด้วยบัตร `4242 4242 4242 4242` (วันหมดอายุอะไรก็ได้ในอนาคต CVC 3 ตัวอะไรก็ได้) แล้วคอร์สจะเปิดให้เรียนในไม่กี่วินาที ถ้าเข้าสู่ระบบอยู่ หน้า Stripe จะใช้อีเมลของบัญชีนั้นให้เอง สิทธิ์เรียนจึงเข้าบัญชีที่ใช้อยู่ทันที (ในเครื่องไม่มีการส่งอีเมล บัญชีใหม่ที่เกิดจากการซื้อด้วยอีเมลอื่นจะเปิดใช้งานไม่ได้จนกว่าจะขึ้นเว็บจริง)
 
+### ทดสอบบน staging
+
+เชื่อมในเครื่องและขึ้น staging แล้ว รัน `pnpm staging:stripe` สคริปต์ใช้คีย์ทดสอบตัวเดิมในเครื่องสร้าง webhook ใน Stripe และใส่ `STRIPE_SECRET_KEY` กับ `STRIPE_WEBHOOK_SECRET` ใน staging ให้ ไม่ต้องก๊อปอะไร รันซ้ำได้ ถ้าเชื่อมอยู่แล้วจะไม่เปลี่ยนอะไร
+
 ### เปิดรับเงินจริง (ทำตอนเอาร้านขึ้นเว็บ)
 
 โค้ดเหมือนกันทุกบรรทัด ต่างกันแค่คีย์และ webhook: ยืนยันบัญชี Stripe ให้เสร็จ (ข้อมูลตัวตน บัญชีธนาคาร) แล้วตั้งคีย์ `sk_live_` ด้วย `wrangler secret put` ใน production ตามหัวข้อ 4 และทำตามขั้นตอนข้างล่าง คำสั่งซื้อทดสอบไม่ย้ายไปฝั่งจริง
@@ -325,6 +355,8 @@ npx wrangler r2 bucket delete lms-template-demo-staging-media-files
 
 **ช่วงทดลอง (ยังไม่มีโดเมน):**
 
+`pnpm staging:setup` ทำ 3 ข้อนี้ให้ (กดอนุญาตใน Resend 1 ครั้ง) ถ้าทำเอง:
+
 1. สมัคร Resend แล้วสร้าง API key ใส่เป็น secret `RESEND_API_KEY`
 2. ใน staging ตั้ง `MAIL_FROM` เป็น `ชื่อร้าน <onboarding@resend.dev>` (ผู้ส่งทดสอบของ Resend ใช้ได้โดยไม่ต้องมีโดเมน)
 3. ตั้ง `MAIL_TEST_RECIPIENT_EMAIL` เป็นอีเมลที่ใช้สมัคร Resend เพราะผู้ส่งทดสอบส่งได้เฉพาะอีเมลนั้น
@@ -341,6 +373,8 @@ npx wrangler r2 bucket delete lms-template-demo-staging-media-files
 ---
 
 ## 7. สร้างเจ้าของร้านบน staging หรือ production (ทำครั้งเดียว)
+
+`pnpm staging:setup` ทำขั้นนี้ให้บน staging แล้ว ด้านล่างใช้กับ production หรือเมื่อทำเอง
 
 1. ตั้งค่า 3 ตัวนี้ใน `vars` ของ environment นั้นชั่วคราว:
    - `OWNER_BOOTSTRAP_EMAIL`: อีเมลของคุณ (บน staging ต้องตรงกับ `MAIL_TEST_RECIPIENT_EMAIL`)
