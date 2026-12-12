@@ -21,6 +21,8 @@
     "media:optimize": "zsh scripts/optimize-course-video.sh",
     "seed:sample": "node scripts/sample-data/seed-local.mjs",
     "seed:demo": "node scripts/sample-data/seed-local.mjs --demo",
+    "production:setup": "node scripts/production/setup.mjs",
+    "production:stripe": "node scripts/production/stripe.mjs",
     "staging:setup": "node scripts/staging/setup.mjs",
     "staging:stripe": "node scripts/staging/stripe.mjs",
     "stripe:connect": "node scripts/stripe/connect.mjs",

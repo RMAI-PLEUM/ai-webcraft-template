@@ -70,8 +70,8 @@ export function writeConfig(text) {
   renameSync(temporary, configPath);
 }
 
-export const readCors = () =>
-  JSON.parse(readFileSync(join(root, 'infra', 'r2-cors', 'staging-media.json'), 'utf8'));
+export const readCors = (environment = 'staging') =>
+  JSON.parse(readFileSync(join(root, 'infra', 'r2-cors', `${environment}-media.json`), 'utf8'));
 
 export async function awsClient() {
   const module = await import(pathToFileURL(fromWorker.resolve('aws4fetch')).href);

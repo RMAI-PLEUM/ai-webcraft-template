@@ -34,7 +34,7 @@ function readDevVars() {
   return existsSync(path) ? readFileSync(path, 'utf8') : '';
 }
 
-function stripeError({ status }, what) {
+function testKeyError({ status }, what) {
   if (status === 401)
     return new SetupError(
       'Stripe ไม่รู้จักคีย์ในเครื่องแล้ว รัน pnpm stripe:connect เพื่อวางคีย์ใหม่',
@@ -46,6 +46,65 @@ function stripeError({ status }, what) {
       7,
     );
   return new SetupError(`Stripe ${what}ไม่สำเร็จ (${status})`);
+}
+
+/** Enabled webhook endpoints of this Stripe account for one address. */
+export async function endpointsFor(api, endpoint, stripeError) {
+  const listed = await api('GET', '/webhook_endpoints?limit=100');
+  if (!listed.ok) throw stripeError(listed, 'อ่านรายการ webhook ');
+  return listed.payload.data.filter(({ status, url }) => url === endpoint && status === 'enabled');
+}
+
+/**
+ * Create the webhook endpoint with this key, store the key and the endpoint's signing secret as
+ * secrets of one site, and turn off older endpoints of the same address. When the secrets can't
+ * be stored, the new endpoint is removed again and nothing has changed.
+ */
+export async function connectSite(context, { api, key, live, older, log, stripeError }) {
+  const { config, place } = context;
+  const mode = live ? 'โหมดจริง' : 'โหมดทดสอบ';
+  const created = await api('POST', '/webhook_endpoints', [
+    ['url', new URL(WEBHOOK_PATH, config.PUBLIC_APP_URL).href],
+    ['description', `${config.APP_NAME} ${live ? 'shop' : 'test shop'}`],
+    ...WEBHOOK_EVENTS.map((event) => ['enabled_events[]', event]),
+  ]);
+  if (!created.ok) throw stripeError(created, 'สร้าง webhook ');
+  const { id, secret, livemode } = created.payload;
+  const undo = () => api('DELETE', `/webhook_endpoints/${id}`);
+  if (Boolean(livemode) !== live || !isWebhookSecret(secret)) {
+    await undo();
+    throw new SetupError(`Stripe ตอบ webhook ที่ไม่ใช่${mode} ลบออกแล้ว ไม่มีอะไรเปลี่ยน`);
+  }
+  try {
+    await storeSecrets(context, { [SECRET_KEY]: key, [WEBHOOK_SECRET]: secret });
+  } catch (error) {
+    await undo();
+    throw error;
+  }
+  log(`✓ สร้าง webhook ใน Stripe (${mode}) และใส่ค่าใน${place.site}แล้ว (ไม่แสดงค่า)`);
+
+  // An older endpoint for the same address signs with a secret the shop no longer has.
+  for (const old of older) {
+    const off = await api('POST', `/webhook_endpoints/${old.id}`, [['disabled', 'true']]);
+    log(
+      off.ok
+        ? '✓ ปิด webhook เก่าของที่อยู่เดียวกันแล้ว (ไม่ได้ลบ)'
+        : '! ยังมี webhook เก่าของที่อยู่เดียวกันใน Stripe ปิดเองได้',
+    );
+  }
+}
+
+/** 401 means the shop checks Stripe's signature; 404 means it has no keys yet. */
+export async function webhookAnswer(context, { fetch, wait }, attempts = 20) {
+  const endpoint = new URL(WEBHOOK_PATH, context.config.PUBLIC_APP_URL).href;
+  let status = 0;
+  for (let attempt = 0; attempt < attempts && status !== 401; attempt += 1) {
+    if (attempt) await wait(3_000);
+    status = await fetch(endpoint, { method: 'POST', body: '{}' })
+      .then((response) => response.status)
+      .catch(() => 0);
+  }
+  return status;
 }
 
 export async function runStripe(argv, overrides = {}) {
@@ -76,12 +135,8 @@ export async function runStripe(argv, overrides = {}) {
     );
 
   const api = stripe({ fetch, key: saved.key });
-  const listed = await api('GET', '/webhook_endpoints?limit=100');
-  if (!listed.ok) throw stripeError(listed, 'อ่านรายการ webhook ');
-  const sameAddress = listed.payload.data.filter(
-    ({ status, url }) => url === endpoint && status === 'enabled',
-  );
-  const complete = sameAddress.some(
+  const older = await endpointsFor(api, endpoint, testKeyError);
+  const complete = older.some(
     ({ enabled_events: events }) =>
       events.includes('*') || WEBHOOK_EVENTS.every((event) => events.includes(event)),
   );
@@ -91,44 +146,15 @@ export async function runStripe(argv, overrides = {}) {
     return;
   }
 
-  const created = await api('POST', '/webhook_endpoints', [
-    ['url', endpoint],
-    ['description', `${config.APP_NAME} test shop`],
-    ...WEBHOOK_EVENTS.map((event) => ['enabled_events[]', event]),
-  ]);
-  if (!created.ok) throw stripeError(created, 'สร้าง webhook ');
-  const { id, secret, livemode } = created.payload;
-  const undo = () => api('DELETE', `/webhook_endpoints/${id}`);
-  if (livemode || !isWebhookSecret(secret)) {
-    await undo();
-    throw new SetupError('Stripe ตอบ webhook ที่ไม่ใช่โหมดทดสอบ ลบออกแล้ว ไม่มีอะไรเปลี่ยน');
-  }
-  try {
-    await storeSecrets(context, { [SECRET_KEY]: saved.key, [WEBHOOK_SECRET]: secret });
-  } catch (error) {
-    await undo();
-    throw error;
-  }
-  log('✓ สร้าง webhook ใน Stripe (โหมดทดสอบ) และใส่ค่าในเว็บเดโมแล้ว (ไม่แสดงค่า)');
-
-  // An older endpoint for the same address signs with a secret the shop no longer has.
-  for (const old of sameAddress) {
-    const off = await api('POST', `/webhook_endpoints/${old.id}`, [['disabled', 'true']]);
-    log(
-      off.ok
-        ? '✓ ปิด webhook เก่าของที่อยู่เดียวกันแล้ว (ไม่ได้ลบ)'
-        : '! ยังมี webhook เก่าของที่อยู่เดียวกันใน Stripe ปิดเองได้',
-    );
-  }
-
-  // 401 means the shop now checks Stripe's signature; 404 means it has no keys yet.
-  let status = 0;
-  for (let attempt = 0; attempt < 20 && status !== 401; attempt += 1) {
-    if (attempt) await deps.wait(3_000);
-    status = await fetch(endpoint, { method: 'POST', body: '{}' })
-      .then((response) => response.status)
-      .catch(() => 0);
-  }
+  await connectSite(context, {
+    api,
+    key: saved.key,
+    live: false,
+    older,
+    log,
+    stripeError: testKeyError,
+  });
+  const status = await webhookAnswer(context, deps);
   if (status !== 401)
     throw new SetupError(
       `ใส่ค่าแล้วแต่เว็บเดโมยังไม่รับ webhook (ตอบ ${status || 'ไม่ได้'}) รอ 1 นาทีแล้วรันคำสั่งเดิม`,

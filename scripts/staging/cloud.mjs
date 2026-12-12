@@ -1,6 +1,6 @@
 /**
- * The three services `pnpm staging:setup` and `pnpm staging:stripe` talk to: Cloudflare, Resend
- * and Stripe (test mode). Every function takes its `fetch` so tests never reach the internet.
+ * The three services the setup commands talk to: Cloudflare, Resend and Stripe. Every function
+ * takes its `fetch` so tests never reach the internet.
  * Errors carry a Thai sentence for the owner and never a key or a response body.
  */
 import { createHash, randomBytes } from 'node:crypto';
@@ -27,13 +27,13 @@ async function request(fetcher, service, url, init) {
   }
 }
 
-/** Cloudflare API calls with the sign-in Wrangler already has on this computer. */
+/** Cloudflare API calls for one account (and its /zones), with Wrangler's sign-in or a token. */
 export function cloudflare({ fetch: fetcher, getToken, accountId }) {
   return async function call(method, path, body) {
     const response = await request(
       fetcher,
       'Cloudflare',
-      `https://api.cloudflare.com/client/v4/accounts/${accountId}${path}`,
+      `https://api.cloudflare.com/client/v4${path.startsWith('/zones') ? '' : `/accounts/${accountId}`}${path}`,
       {
         method,
         headers: {
@@ -59,6 +59,32 @@ export function cloudflareError(what, result) {
   return new SetupError(
     `Cloudflare ${what}ไม่สำเร็จ (${result.status}${result.code ? ` รหัส ${result.code}` : ''})`,
   );
+}
+
+/** The Worker a domain is connected to: '' for none. */
+export async function connectedTo(api, hostname) {
+  const result = await api('GET', `/workers/domains?hostname=${encodeURIComponent(hostname)}`);
+  if (!result.ok) throw cloudflareError('อ่านการผูกโดเมน ', result);
+  return (
+    (result.payload.result ?? []).find((domain) => domain.hostname === hostname)?.service ?? ''
+  );
+}
+
+/** Every page of a Cloudflare list, so nothing that exists is overlooked. */
+export async function listAll(api, path, what) {
+  const all = [];
+  for (let page = 1; page <= 100; page += 1) {
+    const result = await api(
+      'GET',
+      `${path}${path.includes('?') ? '&' : '?'}per_page=50&page=${page}`,
+    );
+    if (!result.ok) throw cloudflareError(what, result);
+    const rows = result.payload.result ?? [];
+    all.push(...rows);
+    const pages = result.payload.result_info?.total_pages;
+    if (pages ? page >= pages : rows.length < 50) return all;
+  }
+  throw new SetupError(`Cloudflare ${what}ไม่ครบ ลองอีกครั้ง`);
 }
 
 /** The id of a pasted Cloudflare token, or null when Cloudflare doesn't know the token. */
@@ -150,43 +176,145 @@ export async function startResendSignIn(fetcher, redirectUri, shopName) {
   return { clientId, redirectUri, state, url: url.href, verifier };
 }
 
-/** Finish the sign-in: create a key that can only send email, then give the access back. */
-export async function createResendKey(fetcher, signIn, code, name) {
-  const exchange = await request(fetcher, 'Resend', `${RESEND}/oauth/token`, {
-    method: 'POST',
-    headers: form,
-    body: new URLSearchParams({
-      grant_type: 'authorization_code',
-      client_id: signIn.clientId,
-      code,
-      redirect_uri: signIn.redirectUri,
-      code_verifier: signIn.verifier,
-    }).toString(),
-  });
-  const access = await exchange.json().catch(() => ({}));
-  if (!exchange.ok || !access.access_token)
-    throw new SetupError('Resend ยังไม่อนุญาต กดเชื่อม Resend แล้วกด Allow อีกครั้ง');
-  try {
-    const created = await request(fetcher, 'Resend', `${RESEND}/api-keys`, {
+/**
+ * Finish the sign-in. The access lasts 15 minutes and is renewed while the setup still works;
+ * `close` gives it back.
+ */
+export async function openResend(fetcher, signIn, code, now = Date.now) {
+  let access = {};
+  let until = 0;
+  const post = (path, fields) =>
+    request(fetcher, 'Resend', `${RESEND}/oauth/${path}`, {
       method: 'POST',
-      headers: { ...json, Authorization: `Bearer ${access.access_token}` },
-      body: JSON.stringify({ name: name.slice(0, 50), permission: 'sending_access' }),
+      headers: form,
+      body: new URLSearchParams({ client_id: signIn.clientId, ...fields }).toString(),
     });
-    const { token } = await created.json().catch(() => ({}));
-    if (!created.ok || !token)
-      throw new SetupError('Resend สร้างคีย์ไม่สำเร็จ ให้ใช้วิธีวางคีย์เองข้างล่าง');
-    return token;
-  } finally {
-    if (access.refresh_token)
-      await request(fetcher, 'Resend', `${RESEND}/oauth/revoke`, {
-        method: 'POST',
-        headers: form,
-        body: new URLSearchParams({
-          token: access.refresh_token,
-          client_id: signIn.clientId,
-        }).toString(),
-      }).catch(() => {});
+  async function grant(fields) {
+    const response = await post('token', fields);
+    const next = await response.json().catch(() => ({}));
+    if (!response.ok || !next.access_token)
+      throw new SetupError('Resend ยังไม่อนุญาต กดเชื่อม Resend แล้วกด Allow อีกครั้ง');
+    access = { ...access, ...next };
+    until = now() + ((next.expires_in ?? 900) - 180) * 1000;
   }
+  await grant({
+    grant_type: 'authorization_code',
+    code,
+    redirect_uri: signIn.redirectUri,
+    code_verifier: signIn.verifier,
+  });
+  return {
+    async call(method, path, body) {
+      if (now() >= until && access.refresh_token)
+        await grant({ grant_type: 'refresh_token', refresh_token: access.refresh_token });
+      const response = await request(fetcher, 'Resend', `${RESEND}${path}`, {
+        method,
+        headers: { ...(body ? json : {}), Authorization: `Bearer ${access.access_token}` },
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      });
+      return {
+        ok: response.ok,
+        status: response.status,
+        payload: await response.json().catch(() => ({})),
+      };
+    },
+    async close() {
+      if (access.refresh_token)
+        await post('revoke', { token: access.refresh_token }).catch(() => {});
+      access = {};
+    },
+  };
+}
+
+/** Create a key that can only send email, for one domain when `domainId` is given. */
+export async function newSendingKey(resend, name, domainId) {
+  const created = await resend.call('POST', '/api-keys', {
+    name: name.slice(0, 50),
+    permission: 'sending_access',
+    ...(domainId ? { domain_id: domainId } : {}),
+  });
+  if (!created.ok || !created.payload.token)
+    throw new SetupError('Resend สร้างคีย์ไม่สำเร็จ ให้ใช้วิธีวางคีย์เองข้างล่าง');
+  return created.payload.token;
+}
+
+/** The test shop's sign-in: one sending key, then the access goes straight back. */
+export async function createResendKey(fetcher, signIn, code, name) {
+  const resend = await openResend(fetcher, signIn, code);
+  try {
+    return await newSendingKey(resend, name);
+  } finally {
+    await resend.close();
+  }
+}
+
+/** The sender domain in this Resend account, added when it isn't there yet, with its records. */
+export async function resendDomain(resend, name) {
+  const listed = await resend.call('GET', '/domains?limit=100');
+  if (!listed.ok) throw new SetupError(`Resend อ่านรายการโดเมนไม่สำเร็จ (${listed.status})`);
+  const known = (listed.payload.data ?? []).find((domain) => domain.name === name);
+  const result = known
+    ? await resend.call('GET', `/domains/${known.id}`)
+    : await resend.call('POST', '/domains', { name, region: 'ap-northeast-1' });
+  if (result.ok && result.payload.id) return result.payload;
+  throw new SetupError(
+    /registered already|already (exists|registered)/i.test(result.payload.message ?? '')
+      ? `โดเมน ${name} ถูกเพิ่มไว้ในบัญชี Resend อีกบัญชีแล้ว ให้กดอนุญาตด้วยบัญชีนั้น หรือลบโดเมนนี้ออกจากบัญชีเก่าก่อน`
+      : `Resend เพิ่มโดเมน ${name} ไม่สำเร็จ (${result.status}) บัญชีฟรีมีได้ 3 โดเมน ถ้าเต็มแล้วให้ลบโดเมนที่ไม่ใช้ก่อน`,
+  );
+}
+
+/** Verified, or verified for sending while a feature the shop doesn't use is not. */
+function canSend({ status, records = [] }) {
+  if (['verified', 'partially_verified'].includes(status)) return true;
+  const sending = records.filter(({ record }) => /^(spf|dkim)$/i.test(record ?? ''));
+  return (
+    status === 'partially_failed' &&
+    sending.length > 0 &&
+    sending.every((record) => record.status === 'verified')
+  );
+}
+
+/** Ask Resend to check the DNS records until the domain can send. False when time runs out. */
+export async function resendDomainVerified(resend, id, { wait: pause, now, limit }) {
+  const until = now() + limit;
+  await resend.call('POST', `/domains/${id}/verify`);
+  for (;;) {
+    const { ok, payload } = await resend.call('GET', `/domains/${id}`);
+    if (ok && canSend(payload)) return true;
+    if (now() >= until) return false;
+    await pause(10_000);
+    if (
+      ok &&
+      ['failed', 'partially_failed', 'temporary_failure', 'not_started'].includes(payload.status)
+    )
+      await resend.call('POST', `/domains/${id}/verify`);
+  }
+}
+
+/** Send the owner one email from the real sender, to know that customers will get theirs. */
+export async function sendFirstEmail(fetcher, { key, from, to, shopName, wait: pause = wait }) {
+  let last = '';
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    if (attempt) await pause(5_000);
+    const response = await request(fetcher, 'Resend', `${RESEND}/emails`, {
+      method: 'POST',
+      headers: { ...json, Authorization: `Bearer ${key}` },
+      body: JSON.stringify({
+        from,
+        to: [to],
+        subject: `${shopName}: อีเมลของร้านจริงพร้อมแล้ว`,
+        text: 'อีเมลนี้ส่งจากขั้นเปิดร้านจริงของคุณ ถ้าได้รับ แปลว่าลูกค้าจะได้อีเมลจากร้านด้วย ไม่ต้องทำอะไรต่อ',
+      }),
+    });
+    if (response.ok) return;
+    last = (await response.json().catch(() => ({}))).message ?? '';
+  }
+  throw new SetupError(
+    /not verified/i.test(last)
+      ? `โดเมนผู้ส่งใน ${from} ยังไม่ Verified ใน Resend รอให้ยืนยันเสร็จแล้วลองอีกครั้ง`
+      : 'Resend ไม่ยอมส่งอีเมลด้วยคีย์นี้ ตรวจว่าบัญชี Resend ใช้งานได้ แล้วลองอีกครั้ง',
+  );
 }
 
 /**
@@ -219,7 +347,7 @@ export async function findResendInbox(fetcher, { key, from, guess, shopName }) {
   );
 }
 
-/** Stripe API calls in test mode, with form-encoded bodies as Stripe expects. */
+/** Stripe API calls with form-encoded bodies, as Stripe expects. */
 export function stripe({ fetch: fetcher, key }) {
   return async function call(method, path, body) {
     const response = await request(fetcher, 'Stripe', `https://api.stripe.com/v1${path}`, {

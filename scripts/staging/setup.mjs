@@ -12,7 +12,8 @@
  * deploys once more without the one-time owner settings. The owner sets their own password.
  *
  * Keys go straight to Cloudflare's encrypted secrets through Wrangler's stdin. They are never
- * printed, put on a command line or written to a file. Only the "staging" environment is touched.
+ * printed, put on a command line or written to a file. This command only touches the "staging"
+ * environment; the parts the real shop needs too are shared with scripts/production/setup.mjs.
  *
  *   pnpm staging:setup                        say what is done and what is missing (changes nothing)
  *   pnpm staging:setup --yes <site address>   do everything that is missing
@@ -40,6 +41,9 @@ import {
   wait as realWait,
 } from './cloud.mjs';
 import {
+  CHANGE_OWNER_EMAIL,
+  CLOSE_OWNER_LINKS,
+  STAGING,
   classifyCloudflareToken,
   classifyResendKey,
   cloudflareTokenUrl,
@@ -48,10 +52,10 @@ import {
   isWorkerName,
   parseArguments,
   r2Credentials,
-  readStaging,
+  readSettings,
   siteAddress,
   testMailFrom,
-  writeStaging,
+  writeSettings,
 } from './lib.mjs';
 import { openInBrowser, servePage } from './page.mjs';
 import * as project from './wrangler.mjs';
@@ -59,12 +63,18 @@ import * as project from './wrangler.mjs';
 const R2_NAMES = ['R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'];
 const OWNER_WAIT_MS = 25 * 60_000;
 
-/** The Cloudflare account, address and secrets of the test site, read without changing anything. */
-export async function inspect({ fetch, project, options }) {
-  const config = readStaging(project.readConfig());
+/**
+ * The Cloudflare account, address and secrets of one site, read without changing anything. The
+ * real shop starts with the name and the account the test site already has.
+ */
+export async function inspect({ fetch, project, options }, place = STAGING) {
+  const config = readSettings(project.readConfig(), place.env);
+  const test = readSettings(project.readConfig(), STAGING.env);
+  for (const name of ['APP_NAME', 'R2_ACCOUNT_ID'])
+    if (isPlaceholder(config[name])) config[name] = test[name];
   if (isPlaceholder(config.APP_NAME) || !isWorkerName(config.name))
     throw new SetupError(
-      'ยังไม่มีชื่อร้านภาษาอังกฤษ ให้ตั้ง APP_NAME และ name ในส่วน staging ของ apps/worker/wrangler.jsonc ก่อน',
+      `ยังไม่มีชื่อร้านภาษาอังกฤษ ให้ตั้ง APP_NAME และ name ในส่วน ${place.env} ของ apps/worker/wrangler.jsonc ก่อน`,
       2,
     );
   const signedIn = await project.wrangler(['whoami', '--json']);
@@ -107,6 +117,7 @@ export async function inspect({ fetch, project, options }) {
     api,
     config,
     email: user.email ?? '',
+    place,
     run,
     secretNames: new Set((secrets.payload.result ?? []).map(({ name }) => name)),
     subdomain,
@@ -114,24 +125,78 @@ export async function inspect({ fetch, project, options }) {
   };
 }
 
-/** The owner account in the test database: 'none', 'pending' (no password yet), 'active'. */
-async function ownerState(api, databaseId) {
-  if (isPlaceholder(databaseId)) return 'none';
+/**
+ * The owner account in the site's database: 'none', 'pending' (no password yet), 'active', and
+ * the email it has.
+ */
+export async function ownerAccount(api, databaseId) {
+  const none = { state: 'none', email: '' };
+  if (isPlaceholder(databaseId)) return none;
   const result = await api('POST', `/d1/database/${databaseId}/query`, {
-    sql: `SELECT u.role AS role, a.status AS status FROM "user" u
+    sql: `SELECT u.role AS role, u.email AS email, a.status AS status FROM "user" u
       LEFT JOIN app_account a ON a.user_id = u.id ORDER BY u.role = 'super_admin' DESC LIMIT 1`,
   });
-  if (!result.ok) return 'none'; // The tables don't exist yet.
+  // No tables yet, or the database is gone. Any other failure must not look like "no owner".
+  if ([400, 404].includes(result.status)) return none;
+  if (!result.ok) throw cloudflareError('อ่านบัญชีเจ้าของร้าน ', result);
   const row = result.payload.result?.[0]?.results?.[0];
-  if (!row) return 'none';
-  if (row.role !== 'super_admin') return 'other';
-  return row.status === 'ACTIVE' ? 'active' : 'pending';
+  if (!row) return none;
+  if (row.role !== 'super_admin') return { state: 'other', email: '' };
+  return { state: row.status === 'ACTIVE' ? 'active' : 'pending', email: row.email ?? '' };
 }
 
-function siteReady(config, secretNames) {
+/** A mistyped owner email, corrected while nobody has signed in with it. */
+async function correctOwner({ api, config }, { from, to, now, log }) {
+  const path = `/d1/database/${config.database_id}/query`;
+  const closed = await api('POST', path, {
+    sql: CLOSE_OWNER_LINKS,
+    params: [new Date(now()).toISOString(), from],
+  });
+  if (!closed.ok) throw cloudflareError('ปิดลิงก์ของอีเมลเดิม ', closed);
+  const changed = await api('POST', path, { sql: CHANGE_OWNER_EMAIL, params: [to, from] });
+  if (!changed.ok) throw cloudflareError('แก้อีเมลเจ้าของร้าน ', changed);
+  if ((await ownerAccount(api, config.database_id)).email !== to)
+    throw new SetupError(
+      `แก้อีเมลเจ้าของร้านจาก ${from} ไม่ได้ เพราะบัญชีนั้นเริ่มใช้งานแล้ว หรือร้านมีบัญชีอื่นอยู่แล้ว`,
+      6,
+    );
+  log(`✓ เปลี่ยนอีเมลเจ้าของร้านจาก ${from} เป็น ${to} แล้ว ลิงก์เก่าใช้ไม่ได้อีก`);
+}
+
+/**
+ * The clip storage of a new site must not be another shop's: names are the same in every copy of
+ * the template, and the allowed address of a bucket says whose it is.
+ */
+async function refuseSharedBuckets({ api, config, place, address }) {
+  for (const bucket of mediaBuckets(config)) {
+    const cors = await api('GET', `/r2/buckets/${bucket}/cors`);
+    if (!cors.ok && cors.status !== 404) {
+      if (cors.code === 10042) return; // R2 is off, so there are no buckets. Said further on.
+      throw cloudflareError('อ่านที่เก็บคลิป ', cors);
+    }
+    const origins = (cors.payload.result?.rules ?? []).flatMap(
+      (rule) => rule.allowed?.origins ?? [],
+    );
+    const other = origins.find((origin) => !isPlaceholder(origin) && origin !== address);
+    if (other)
+      throw new SetupError(
+        `ที่เก็บคลิป ${bucket} เป็นของเว็บ ${other} อยู่แล้ว ตั้งชื่อใหม่ให้ครบ 3 ที่ในส่วน ${place.env} ของ wrangler.jsonc ทั้งที่ MEDIA_*_BUCKET และ bucket_name ใน r2_buckets ให้ตรงกัน`,
+        6,
+      );
+  }
+}
+
+/** Whether the site is open at this address, seen from this computer. */
+export const siteAnswers = ({ fetch }, address) =>
+  fetch(`${address}/health/ready`)
+    .then((response) => response.ok)
+    .catch(() => false);
+
+export function siteReady(config, secretNames, place = STAGING) {
+  const sender = place === STAGING ? config.MAIL_TEST_RECIPIENT_EMAIL : config.MAIL_FROM;
   return {
     r2: R2_NAMES.every((name) => secretNames.has(name)),
-    resend: secretNames.has('RESEND_API_KEY') && !isPlaceholder(config.MAIL_TEST_RECIPIENT_EMAIL),
+    resend: secretNames.has('RESEND_API_KEY') && !isPlaceholder(sender),
     resources:
       ![config.database_id, config.TURNSTILE_SITE_KEY, config.PUBLIC_APP_URL].some(isPlaceholder) &&
       secretNames.has('BETTER_AUTH_SECRET') &&
@@ -147,7 +212,7 @@ async function printPlan(context, log) {
       5,
     );
   const ready = siteReady(config, secretNames);
-  const owner = await ownerState(api, config.database_id);
+  const { state: owner } = await ownerAccount(api, config.database_id);
   const mark = (done) => (done ? '✓' : '·');
   const address = siteAddress(config.name, subdomain);
   log(
@@ -165,11 +230,15 @@ async function printPlan(context, log) {
   );
 }
 
-async function createResources(context, deps) {
-  const { api, account, config, run, secretNames, address } = context;
+/**
+ * The database, the clip storage, the bot check and the random secret. Everything that exists is
+ * kept. `context.mayMove` allows a new address while the old one was never online.
+ */
+export async function createResources(context, deps) {
+  const { api, account, config, place, secretNames, address } = context;
   const { project, options, log } = deps;
   const save = (values) => {
-    project.writeConfig(writeStaging(project.readConfig(), values));
+    project.writeConfig(writeSettings(project.readConfig(), place.env, values));
     Object.assign(config, values);
   };
 
@@ -177,12 +246,13 @@ async function createResources(context, deps) {
   if (isPlaceholder(config.PUBLIC_APP_URL)) {
     if (context.workerExists)
       throw new SetupError(
-        `มีเว็บชื่อ ${config.name} อยู่แล้วในบัญชี Cloudflare นี้ ตั้งชื่ออื่นใน name ของส่วน staging ก่อน`,
+        `มีเว็บชื่อ ${config.name} อยู่แล้วในบัญชี Cloudflare นี้ ตั้งชื่ออื่นใน name ของส่วน ${place.env} ก่อน`,
         6,
       );
-  } else if (config.PUBLIC_APP_URL.replace(/\/$/, '') !== address) {
+    await refuseSharedBuckets(context);
+  } else if (config.PUBLIC_APP_URL.replace(/\/$/, '') !== address && !context.mayMove) {
     throw new SetupError(
-      `ร้านนี้เคยตั้งที่อยู่ไว้เป็น ${config.PUBLIC_APP_URL} ไม่ตรงกับ ${address} ตรวจ name ในส่วน staging ก่อน`,
+      `ร้านนี้เคยตั้งที่อยู่ไว้เป็น ${config.PUBLIC_APP_URL} ไม่ตรงกับ ${address} ตรวจส่วน ${place.env} ใน wrangler.jsonc ก่อน`,
       6,
     );
   }
@@ -210,12 +280,13 @@ async function createResources(context, deps) {
     }
     save({ database_id: id });
   }
-  save({ PUBLIC_APP_URL: address, R2_ACCOUNT_ID: account.id });
-  if (isPlaceholder(config.MAIL_FROM)) save({ MAIL_FROM: testMailFrom(config.APP_NAME) });
+  save({ APP_NAME: config.APP_NAME, PUBLIC_APP_URL: address, R2_ACCOUNT_ID: account.id });
+  if (place === STAGING && isPlaceholder(config.MAIL_FROM))
+    save({ MAIL_FROM: testMailFrom(config.APP_NAME) });
   log('✓ ฐานข้อมูล');
 
-  const cors = corsRules(project.readCors(), address);
-  for (const bucket of context.buckets) {
+  const cors = corsRules(project.readCors(place.env), address);
+  for (const bucket of mediaBuckets(config)) {
     const found = await api('GET', `/r2/buckets/${bucket}`);
     if (!found.ok) {
       const created =
@@ -232,39 +303,90 @@ async function createResources(context, deps) {
   log('✓ ที่เก็บคลิปและไฟล์ 3 ที่ (ส่วนตัวทั้งหมด)');
 
   const secrets = {};
-  if (isPlaceholder(config.TURNSTILE_SITE_KEY) || !secretNames.has('TURNSTILE_SECRET_KEY')) {
-    const widget = isPlaceholder(config.TURNSTILE_SITE_KEY)
-      ? await api('POST', '/challenges/widgets', {
-          name: config.name,
-          domains: [new URL(address).hostname],
-          mode: 'managed',
-        })
-      : await api('GET', `/challenges/widgets/${config.TURNSTILE_SITE_KEY}`);
-    if (!widget.ok || !widget.payload.result?.secret)
-      throw cloudflareError('สร้างตัวกันบอท ', widget);
+  const { hostname } = new URL(address);
+  const widgets = '/challenges/widgets';
+  const own = `${widgets}/${config.TURNSTILE_SITE_KEY}`;
+  const known = !isPlaceholder(config.TURNSTILE_SITE_KEY);
+  const needsSecret = !known || !secretNames.has('TURNSTILE_SECRET_KEY');
+  let widget = known
+    ? await api('GET', own)
+    : await api('POST', widgets, { name: config.name, domains: [hostname], mode: 'managed' });
+  // Looked at on every run: an interrupted change of address may have left the old one here.
+  const domains = widget.payload.result?.domains ?? [];
+  if (known && widget.ok && !domains.includes(hostname))
+    widget = await api('PUT', own, {
+      name: widget.payload.result.name ?? config.name,
+      domains: context.mayMove ? [hostname] : [...domains, hostname],
+      mode: widget.payload.result.mode ?? 'managed',
+    });
+  // A widget made by hand in another account can't be read here; the shop has its secret already.
+  if (!widget.ok && (needsSecret || widget.status !== 404))
+    throw cloudflareError('ตั้งตัวกันบอท ', widget);
+  if (needsSecret) {
+    if (!widget.payload.result?.secret) throw cloudflareError('สร้างตัวกันบอท ', widget);
     secrets.TURNSTILE_SECRET_KEY = widget.payload.result.secret;
     save({ TURNSTILE_SITE_KEY: widget.payload.result.sitekey });
   }
   // Never replaced: changing it signs everyone out and breaks links already in an inbox.
   if (!secretNames.has('BETTER_AUTH_SECRET'))
     secrets.BETTER_AUTH_SECRET = randomBytes(48).toString('base64url');
-  await storeSecrets({ run, secretNames }, secrets);
+  await storeSecrets(context, secrets);
   log('✓ ตัวกันบอท (Turnstile) และรหัสสุ่มของร้าน');
   return save;
 }
 
-/** Send secrets to the test site through Wrangler's stdin. */
-export async function storeSecrets({ run, secretNames }, secrets) {
+export const mediaBuckets = (config) => [
+  config.MEDIA_MASTER_BUCKET,
+  config.MEDIA_DELIVERY_BUCKET,
+  config.MEDIA_FILES_BUCKET,
+];
+
+/** Send secrets to one site through Wrangler's stdin. */
+export async function storeSecrets({ place, run, secretNames }, secrets) {
   if (!Object.keys(secrets).length) return;
-  const result = await run(['secret', 'bulk', '--env', 'staging'], JSON.stringify(secrets));
+  const result = await run(['secret', 'bulk', '--env', place.env], JSON.stringify(secrets));
   if (!result.ok) throw new SetupError('ใส่รหัสลับใน Cloudflare ไม่สำเร็จ ลองอีกครั้ง');
   for (const name of Object.keys(secrets)) secretNames.add(name);
 }
 
-/** Tables, build, deploy, the owner's email, and a clean deploy at the end. */
-async function putOnline(context, deps, task) {
-  const { api, config, run, address } = context;
-  const { fetch, project, log, wait, now } = deps;
+/** Check a pasted Cloudflare token, derive the clip storage keys from it and store them. */
+export async function connectStorage(context, { fetch, log, project }, raw) {
+  const token = classifyCloudflareToken(raw);
+  if (!token.ok) throw new SetupError(token.message);
+  const accountId = context.account.id;
+  const id = await cloudflareTokenId(fetch, accountId, token.value);
+  if (!id)
+    throw new SetupError('Cloudflare ไม่รู้จักโทเค็นนี้ กด Copy ในหน้า Cloudflare แล้วลองใหม่');
+  const credentials = r2Credentials(id, token.value);
+  const works = await r2KeysWork({
+    fetch,
+    AwsClient: await project.awsClient(),
+    accountId,
+    credentials,
+    buckets: mediaBuckets(context.config),
+  });
+  if (!works)
+    throw new SetupError(
+      'โทเค็นนี้เก็บคลิปไม่ได้ ให้สร้างใหม่จากปุ่มในหน้านี้ โดยไม่แก้ค่าที่ตั้งไว้ให้',
+    );
+  await storeSecrets(context, credentials);
+  log('✓ เชื่อมที่เก็บคลิปแล้ว (ไม่แสดงค่า)');
+  return token.value;
+}
+
+/**
+ * Tables, build, deploy, the owner's email, and a clean deploy at the end. `beforeDeploy` runs
+ * right before the site goes online. A new domain can take a while to reach this computer, so the
+ * real shop (`slowAddress`) sends the owner's email first and looks at the address again after.
+ */
+export async function putOnline(
+  context,
+  deps,
+  task,
+  { ownerEmail = context.config.MAIL_TEST_RECIPIENT_EMAIL, beforeDeploy, slowAddress } = {},
+) {
+  const { api, config, place, run, address } = context;
+  const { project, log, wait, now } = deps;
   const must = async (id, label, action) => {
     task(id, 'doing');
     const result = await action();
@@ -275,43 +397,61 @@ async function putOnline(context, deps, task) {
     task(id, 'done');
     log(`✓ ${label}`);
   };
-  const deploy = (extra = []) => run(['deploy', '--env', 'staging', ...extra]);
+  const deploy = (extra = []) => run(['deploy', '--env', place.env, ...extra]);
+  const opens = async (attempts) => {
+    for (let attempt = 0; attempt < attempts; attempt += 1) {
+      if (attempt) await wait(5_000);
+      if (!(await siteAnswers(deps, address))) continue;
+      task('open', 'done');
+      log(`✓ เว็บเปิดได้แล้ว: ${address}`);
+      return true;
+    }
+    return false;
+  };
+  const lastLook = async () => {
+    log(`· รอให้โดเมนใหม่มาถึงเครื่องนี้: ${address}`);
+    if (await opens(180)) return;
+    throw new SetupError(
+      `ร้านขึ้นแล้ว แต่เครื่องนี้ยังเปิด ${address} ไม่ได้ โดเมนใหม่อาจใช้เวลาถึง 1 ชั่วโมง ลองเปิดจากมือถือโดยปิด Wi-Fi แล้วรันคำสั่งเดิมอีกครั้งทีหลัง`,
+      4,
+    );
+  };
 
   await must('tables', 'สร้างตารางในฐานข้อมูล', () =>
-    run(['d1', 'migrations', 'apply', config.database_name, '--remote', '--env', 'staging']),
+    run(['d1', 'migrations', 'apply', config.database_name, '--remote', '--env', place.env]),
   );
   await must('build', 'ประกอบเว็บ', () => project.buildShop());
 
-  const owner = await ownerState(api, config.database_id);
+  const { state: owner, email: waiting } = await ownerAccount(api, config.database_id);
   const needsOwner = owner === 'none' || owner === 'pending';
+  if (owner === 'pending' && waiting && waiting !== ownerEmail.toLowerCase())
+    await correctOwner(context, { from: waiting, to: ownerEmail.toLowerCase(), now, log });
   const approval = `setup-${randomBytes(12).toString('hex')}`;
   const ownerSettings = () => [
     '--var',
-    `OWNER_BOOTSTRAP_EMAIL:${config.MAIL_TEST_RECIPIENT_EMAIL}`,
+    `OWNER_BOOTSTRAP_EMAIL:${ownerEmail}`,
     '--var',
     `OWNER_BOOTSTRAP_APPROVAL_ID:${approval}`,
     '--var',
     `OWNER_BOOTSTRAP_EXPIRES_AT:${new Date(now() + 50 * 60_000).toISOString()}`,
   ];
 
-  let clean = !needsOwner;
+  // True while no one-time owner settings are on the site.
+  let clean = true;
   try {
-    await must('deploy', 'ขึ้นเว็บ', () => deploy(needsOwner ? ownerSettings() : []));
+    await must('deploy', 'ขึ้นเว็บ', async () => {
+      await beforeDeploy?.();
+      clean = !needsOwner;
+      return deploy(needsOwner ? ownerSettings() : []);
+    });
     task('open', 'doing');
-    let open = false;
-    for (let attempt = 0; attempt < 30 && !open; attempt += 1) {
-      if (attempt) await wait(5_000);
-      open = await fetch(`${address}/health/ready`)
-        .then((response) => response.ok)
-        .catch(() => false);
-    }
-    if (!open)
+    const open = await opens(30);
+    if (!open && !slowAddress)
       throw new SetupError(`ขึ้นเว็บแล้วแต่ ${address} ยังไม่ตอบ รอ 2–3 นาทีแล้วรันคำสั่งเดิม`);
-    task('open', 'done');
-    log(`✓ เว็บเปิดได้แล้ว: ${address}`);
 
     if (!needsOwner) {
       task('owner', 'done');
+      if (!open) await lastLook();
       return owner;
     }
     task('owner', 'doing');
@@ -334,7 +474,8 @@ async function putOnline(context, deps, task) {
         4,
       );
     task('owner', 'done');
-    log(`✓ ส่งอีเมลเปิดบัญชีเจ้าของร้านไปที่ ${config.MAIL_TEST_RECIPIENT_EMAIL}`);
+    log(`✓ ส่งอีเมลเปิดบัญชีเจ้าของร้านไปที่ ${ownerEmail}`);
+    if (!open) await lastLook();
     return 'pending';
   } finally {
     if (!clean && !(await deploy()).ok)
@@ -366,7 +507,7 @@ export async function runSetup(argv, overrides = {}) {
   });
   deps.options = options;
 
-  const context = await inspect(deps);
+  const context = await inspect(deps, STAGING);
   const { api, config } = context;
   if (!context.subdomain && options['workers-dev']) {
     if (!isWorkerName(options['workers-dev']))
@@ -386,16 +527,10 @@ export async function runSetup(argv, overrides = {}) {
     await printPlan(context, log);
     throw new SetupError('ที่อยู่หลัง --yes ไม่ตรงกับที่อยู่ของเว็บเดโม ยังไม่ได้ทำอะไร');
   }
-  context.buckets = [
-    config.MEDIA_MASTER_BUCKET,
-    config.MEDIA_DELIVERY_BUCKET,
-    config.MEDIA_FILES_BUCKET,
-  ];
 
   log(`ตั้งเว็บเดโม ${context.address}`);
   const save = await createResources(context, deps);
   const ready = siteReady(config, context.secretNames);
-  const AwsClient = await deps.project.awsClient();
 
   const page = await servePage({
     shopName: config.APP_NAME,
@@ -405,27 +540,7 @@ export async function runSetup(argv, overrides = {}) {
       r2: !ready.r2 || options.again === 'r2',
       resend: !ready.resend || options.again === 'resend',
     },
-    async onCloudflareToken(raw) {
-      const token = classifyCloudflareToken(raw);
-      if (!token.ok) throw new SetupError(token.message);
-      const id = await cloudflareTokenId(fetch, context.account.id, token.value);
-      if (!id)
-        throw new SetupError('Cloudflare ไม่รู้จักโทเค็นนี้ กด Copy ในหน้า Cloudflare แล้วลองใหม่');
-      const credentials = r2Credentials(id, token.value);
-      const works = await r2KeysWork({
-        fetch,
-        AwsClient,
-        accountId: context.account.id,
-        credentials,
-        buckets: context.buckets,
-      });
-      if (!works)
-        throw new SetupError(
-          'โทเค็นนี้เก็บคลิปไม่ได้ ให้สร้างใหม่จากปุ่มในหน้านี้ โดยไม่แก้ค่าที่ตั้งไว้ให้',
-        );
-      await storeSecrets(context, credentials);
-      log('✓ เชื่อมที่เก็บคลิปแล้ว (ไม่แสดงค่า)');
-    },
+    onCloudflareToken: (raw) => connectStorage(context, deps, raw),
     startResend: (redirectUri) => startResendSignIn(fetch, redirectUri, config.APP_NAME),
     finishResend: async (signIn, code) =>
       connectResend(await createResendKey(fetch, signIn, code, `${config.name} test shop`)),
