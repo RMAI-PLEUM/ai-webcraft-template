@@ -869,17 +869,44 @@ html[data-nav='hidden'] .site-main {
 
 .kit-lesson-strip {
   position: absolute;
-  inset: 0 0 0 auto;
-  width: 30%;
+  inset: 3cqw 3cqw 3cqw auto;
+  width: 40%;
   overflow: hidden;
-  border-left: 3px solid color-mix(in srgb, var(--shop-accent-ink) 35%, transparent);
+  border-radius: clamp(5px, 5cqw, var(--shop-radius));
 }
 
+/* An uploaded cover: the usual focus keeps a face in the middle or on the right in view. */
 .kit-lesson-strip img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 100% 40%;
+  object-position: var(--cover-focus);
+}
+
+/* Designed art has its title on the left and its person or product on the right. Show that side
+   from the head down to the hands: zoomed only enough to leave the title out, so a face stays
+   small in the tile. */
+.kit-lesson-strip[data-art='titled'] img {
+  object-position: 100% 0;
+  transform: scale(1.34);
+  transform-origin: 100% 6%;
+}
+
+/* A designed poster standing in for the landscape art has its title at the top instead. */
+.kit-lesson-strip[data-art='poster'] img {
+  object-position: 50% 100%;
+  transform: scale(1.5);
+  transform-origin: 50% 100%;
+}
+
+/* Square and tall tiles have a slimmer picture, with the number still beside it. */
+.kit-lesson-tile:is(.is-square, .is-portrait) .kit-lesson-strip {
+  inset: 4cqw 4cqw 4cqw auto;
+  width: 48%;
+}
+
+.kit-lesson-tile:is(.is-square, .is-portrait) .kit-lesson-strip[data-art='titled'] img {
+  transform: none;
 }
 
 .kit-lesson-mark {
@@ -888,6 +915,16 @@ html[data-nav='hidden'] .site-main {
   bottom: 10%;
   display: grid;
   line-height: 1;
+}
+
+/* The number keeps the tile's ink, whatever colours the list around it uses. */
+.kit-lesson-tile .kit-lesson-mark :is(small, b),
+.kit-lesson-tile .kit-lesson-badge :is(small, b) {
+  color: inherit;
+}
+
+.kit-lesson-tile:is(.is-square, .is-portrait) .kit-lesson-mark b {
+  font-size: clamp(20px, 22cqw, 72px);
 }
 
 .kit-lesson-mark small {
@@ -904,35 +941,59 @@ html[data-nav='hidden'] .site-main {
   letter-spacing: -0.02em;
 }
 
-/* a lesson's own picture, numbered */
+/* A lesson's own picture fills the tile. The number sits in the lower left corner on a shade,
+   away from faces, which the pictures keep in their upper half. */
 .kit-lesson-photo {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: 50% 12%;
+}
+
+.kit-lesson-tile.is-photo::after {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 78% 82% at 0% 100%,
+    rgb(0 0 0 / 74%) 0%,
+    rgb(0 0 0 / 46%) 42%,
+    transparent 100%
+  );
+  content: '';
 }
 
 .kit-lesson-badge {
   position: absolute;
-  left: 6px;
-  bottom: 6px;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 4px;
-  padding: 2px 8px 3px;
-  border-radius: calc(var(--shop-radius) * 0.6 + 2px);
-  background: color-mix(in srgb, var(--shop-accent) 92%, #000);
-  color: var(--shop-accent-ink);
-  line-height: 1.2;
-  font-size: clamp(10px, 5.5cqw, 13px);
+  z-index: 1;
+  left: max(6px, 5cqw);
+  bottom: max(4px, 4cqw);
+  display: grid;
+  color: #fff;
+  line-height: 1;
+}
+
+.kit-lesson-badge small {
+  font-size: clamp(9px, 5cqw, 14px);
   font-weight: 600;
 }
 
 .kit-lesson-badge b {
   font-family: var(--shop-heading-font), sans-serif;
-  font-size: clamp(12px, 8cqw, 18px);
+  font-size: clamp(16px, 17cqw, 60px);
   font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* The shop's colour as a short bar under the number. */
+.kit-lesson-badge::after {
+  width: clamp(12px, 9cqw, 32px);
+  height: clamp(2px, 1.2cqw, 4px);
+  margin-top: clamp(2px, 2cqw, 7px);
+  border-radius: 999px;
+  background: var(--shop-accent);
+  content: '';
 }
 
 /* progress */
@@ -1037,6 +1098,11 @@ html[data-nav='hidden'] .site-main {
   aspect-ratio: 1;
 }
 
+/* Keep the top of a poster, where its title is. */
+.course-tile-square .course-image-poster[data-titled] img {
+  object-position: 50% 0;
+}
+
 .course-tile-row,
 .course-tile-table {
   padding: 14px 0;
@@ -1050,7 +1116,7 @@ html[data-nav='hidden'] .site-main {
 }
 
 .course-tile-book .course-image {
-  border-radius: 2px 6px 6px 2px;
+  border-radius: 6px 12px 12px 6px;
   box-shadow:
     inset 6px 0 0 rgb(0 0 0 / 18%),
     0 10px 24px rgb(0 0 0 / 18%);

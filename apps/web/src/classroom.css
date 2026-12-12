@@ -460,7 +460,7 @@ html {
   justify-content: space-between;
   padding: 10px 12px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--shop-radius-small);
   background: none;
   color: var(--text-primary);
   text-align: left;
@@ -496,7 +496,7 @@ html {
 }
 .lesson-link {
   min-height: 48px;
-  border-radius: 8px;
+  border-radius: var(--shop-radius-small);
   color: var(--text-secondary);
   font-size: 14px;
   line-height: 1.5;
@@ -583,14 +583,14 @@ html {
   margin: 20px 0 12px;
 }
 .video-frame {
-  border-radius: 8px;
+  border-radius: var(--shop-radius-small);
 }
 .video-placeholder {
   min-height: 0;
   aspect-ratio: 16/9;
   margin: 20px 0 12px;
   padding: 24px;
-  border-radius: 8px;
+  border-radius: var(--shop-radius-small);
 }
 .video-placeholder p {
   font-size: 14px;
@@ -627,13 +627,13 @@ html {
   max-width: 100%;
   height: auto;
   margin: 8px 0 20px;
-  border-radius: var(--radius, 8px);
+  border-radius: var(--radius);
 }
 .complete-next-button {
   width: fit-content;
   margin-top: 16px;
   min-height: 48px;
-  border-radius: 8px;
+  border-radius: var(--shop-radius-small);
   font-size: 14px;
 }
 .protected-resources {
@@ -994,7 +994,7 @@ button:active:not(:disabled) {
 }
 .activation-confirmation input {
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: var(--shop-radius-small);
 }
 .studio-outline {
   background: var(--surface-muted);

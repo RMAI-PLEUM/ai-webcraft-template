@@ -42,6 +42,8 @@
   --action-text: var(--shop-accent-ink);
   --action-hover: color-mix(in srgb, var(--shop-accent) 82%, var(--shop-ink));
   --radius: var(--shop-radius, 10px);
+  /* Corners of small things (tags, thumbnails, list rows), in step with the theme's radius. */
+  --shop-radius-small: calc(var(--shop-radius, 10px) * 0.65);
 }
 
 body {

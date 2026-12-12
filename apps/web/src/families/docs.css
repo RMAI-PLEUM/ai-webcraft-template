@@ -11,7 +11,7 @@
   --doc-width: 1120px;
 }
 
-/* The banner runs edge to edge; everything else sits in the page column. */
+/* The banner is a wide rounded panel; everything else sits in the page column. */
 .doc-page > :not(.doc-head),
 .doc-head-inner {
   width: min(calc(100% - 2 * var(--site-pad)), var(--doc-width));
@@ -30,8 +30,11 @@
   position: relative;
   display: grid;
   place-items: center;
+  width: calc(100% - 2 * var(--site-pad));
   height: clamp(220px, 28vw, 360px);
+  margin: 16px auto 0;
   overflow: hidden;
+  border-radius: calc(var(--shop-radius) + 10px);
   background: var(--shop-soft);
 }
 
@@ -51,7 +54,9 @@
   max-width: 100%;
   aspect-ratio: 3 / 2;
   border-radius: 0;
-  box-shadow: 0 10px 40px rgb(0 0 0 / 0.28);
+  background: none;
+  /* Its sides melt into the blurred copy instead of ending in two hard lines. */
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
 }
 
 .doc-banner .doc-banner-art img {
@@ -68,7 +73,7 @@
 
   .doc-banner .doc-banner-art {
     width: 100%;
-    box-shadow: none;
+    mask-image: none;
   }
 
   /* The art reaches both edges here, so the page icon sits below it, not over it. */
@@ -138,8 +143,8 @@
 
 .doc-tag {
   display: inline-block;
-  padding: 1px 8px;
-  border-radius: 4px;
+  padding: 1px 10px;
+  border-radius: 999px;
   background: var(--shop-soft);
   color: var(--shop-ink);
   font-size: 13px;
@@ -276,7 +281,7 @@
 .doc-views {
   display: inline-flex;
   padding: 2px;
-  border-radius: 8px;
+  border-radius: 999px;
   background: var(--shop-soft);
 }
 
@@ -284,7 +289,7 @@
   min-height: 30px;
   padding: 0 12px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 999px;
   background: none;
   color: var(--shop-muted);
   font: inherit;
@@ -356,6 +361,13 @@
 
 .doc-table-wrap {
   overflow-x: auto;
+  border: 1px solid var(--shop-line);
+  border-radius: var(--shop-radius);
+  background: var(--shop-surface);
+}
+
+.doc-table tbody tr:last-child > * {
+  border-bottom: 0;
 }
 
 .doc-table {
@@ -375,7 +387,7 @@
 }
 
 .doc-table th + th,
-.doc-table td,
+.doc-table td + td,
 .doc-table th + td {
   border-left: 1px solid var(--shop-line);
 }
@@ -501,8 +513,8 @@
   display: flex;
   align-items: baseline;
   gap: 10px;
-  padding: 6px 4px;
-  border-radius: 4px;
+  padding: 6px 8px;
+  border-radius: var(--shop-radius-small);
   cursor: pointer;
   list-style: none;
 }
@@ -633,7 +645,7 @@
 .doc-todo-column .doc-todos label {
   padding: 8px 10px;
   border: 1px solid var(--shop-line);
-  border-radius: 6px;
+  border-radius: var(--shop-radius-small);
   background: var(--shop-surface);
   font-size: 14px;
 }
@@ -775,9 +787,9 @@
   align-items: baseline;
   gap: 8px;
   width: 100%;
-  padding: 8px 6px;
+  padding: 8px 10px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--shop-radius-small);
   background: none;
   color: var(--shop-ink);
   font: inherit;

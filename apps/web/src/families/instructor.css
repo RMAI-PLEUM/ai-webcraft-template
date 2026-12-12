@@ -472,7 +472,7 @@
 
 .master-chapter[data-status='COMPLETED'] .course-image,
 .master-chapter[data-status='COMPLETED'] .kit-lesson-tile {
-  opacity: 0.7;
+  opacity: 0.88;
 }
 
 .master-chapter[aria-current] {

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 
 import { describe, expect, it } from 'vitest';
 
@@ -55,5 +55,34 @@ describe('layout guards', () => {
   it('keeps the end of the phone classroom above the C1 tab bar', () => {
     const selector = "html[data-nav='rail'] .learning-app,\n  html[data-nav='rail'] .site-frame";
     expect(rule(site, selector)).toContain('padding-bottom: 72px');
+  });
+
+  it('gives every template rounded corners', () => {
+    const themes = new URL('../../../../themes/', import.meta.url);
+    const files = readdirSync(themes).filter((file) => /^[A-F]\d\.json$/.test(file));
+    expect(files).toHaveLength(21);
+    for (const file of files) {
+      const theme = JSON.parse(readFileSync(new URL(file, themes), 'utf8')) as {
+        tokens: { radius: string };
+      };
+      expect(Number.parseFloat(theme.tokens.radius), file).toBeGreaterThanOrEqual(14);
+    }
+  });
+
+  it('keeps numbers and buttons off the faces in the covers', () => {
+    // A3: the rank stands beside its cover instead of sliding under it.
+    expect(rule(streaming, '.stream-rank')).not.toContain('margin-right: -');
+    // A4: the slide buttons sit under the slide; the progress ring low in the corner.
+    expect(rule(streaming, '.stream-carousel-controls')).not.toContain('position: absolute');
+    expect(rule(streaming, '.stream-tile-ring')).toContain('bottom: 8px');
+    // A course hero with designed art shows the whole picture.
+    expect(rule(streaming, '.stream-detail-hero[data-titled] .stream-billboard-art')).toContain(
+      'aspect-ratio: 3 / 2',
+    );
+    // A lesson's own picture fills its tile, with the number in the lower left corner.
+    expect(rule(site, '.kit-lesson-photo')).toContain('object-position: 50% 12%');
+    expect(rule(site, '.kit-lesson-badge')).toContain('left: max(6px, 5cqw)');
+    // Without one, the course art is zoomed only enough to leave its title out.
+    expect(rule(site, ".kit-lesson-strip[data-art='titled'] img")).toContain('scale(1.34)');
   });
 });

@@ -26,7 +26,7 @@
 .stream-eyebrow em {
   padding: 2px 8px;
   border: 1px solid var(--shop-line);
-  border-radius: 4px;
+  border-radius: 999px;
   font-style: normal;
   letter-spacing: 0;
 }
@@ -74,7 +74,7 @@
   min-height: 46px;
   padding: 0 24px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 999px;
   font: inherit;
   font-size: 16px;
   font-weight: 700;
@@ -103,7 +103,7 @@
 
 .stream-actions .kit-save {
   min-height: 46px;
-  border-radius: 6px;
+  border-radius: 999px;
   background: color-mix(in srgb, var(--shop-ink) 14%, transparent);
   border-color: transparent;
 }
@@ -148,7 +148,39 @@
 /* Art with the title designed in is the headline: it fills the hero, the HTML title is
    only for screen readers, and the buttons sit low, under the designed title. */
 [data-titled] > .stream-billboard-art img {
-  object-position: 0% 50%;
+  object-position: 0% 6%;
+}
+
+.stream-billboard[data-titled] {
+  min-height: clamp(420px, min(46vw, 78vh), 860px);
+}
+
+/* One low row, so the buttons and the progress stay clear of the title and the face. */
+.stream-billboard[data-titled] .stream-billboard-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  padding-bottom: clamp(28px, 4vh, 44px);
+}
+
+.stream-billboard[data-titled] .stream-eyebrow {
+  color: var(--shop-ink);
+  flex-basis: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+.stream-billboard[data-titled] .stream-actions {
+  order: 1;
+  margin: 0;
+}
+
+.stream-billboard[data-titled] .stream-hero-progress {
+  order: 2;
+  flex: 0 1 260px;
+  margin: 0;
+  color: var(--shop-ink);
 }
 
 /* A4 with designed art: the whole poster on the right of the panel, the text on the left. */
@@ -162,15 +194,29 @@
 }
 
 .stream-carousel-slide[data-titled] .stream-carousel-art {
-  inset: 0 0 0 auto;
+  inset: 16px 16px 16px auto;
   width: auto;
-  height: 100%;
+  height: calc(100% - 32px);
   aspect-ratio: 3 / 2;
-  border-radius: 0;
+  border-radius: calc(var(--shop-radius) - 2px);
 }
 
 .stream-carousel-slide[data-titled] .stream-carousel-text {
   max-width: 44%;
+}
+
+/* Narrower panels: the art shares the width, so the text never runs over it. */
+@media (min-width: 600px) and (max-width: 1099px) {
+  .stream-carousel-slide[data-titled] .stream-carousel-art {
+    inset: 50% 16px auto auto;
+    width: 52%;
+    height: auto;
+    transform: translateY(-50%);
+  }
+
+  .stream-carousel-slide[data-titled] .stream-carousel-text {
+    max-width: 46%;
+  }
 }
 
 .stream-carousel-slide[data-titled] .stream-hero-sub {
@@ -182,9 +228,20 @@
 }
 
 .stream-billboard[data-titled]::after,
-.stream-detail-hero[data-titled]::after,
 .stream-carousel-slide[data-titled]::after {
   background: linear-gradient(0deg, var(--stream-fade) 0%, transparent 34%);
+}
+
+/* Solid enough under the low row to read it in the light scheme, over any picture. */
+@media (min-width: 600px) {
+  .stream-billboard[data-titled]::after {
+    background: linear-gradient(
+      0deg,
+      var(--stream-fade) 0%,
+      color-mix(in srgb, var(--stream-fade) 86%, transparent) 19%,
+      transparent 42%
+    );
+  }
 }
 
 .stream-billboard[data-titled] .stream-hero-sub {
@@ -273,7 +330,7 @@
 /* A4: a contained, rounded panel with margins, not a full-bleed billboard. */
 .stream-carousel-slide {
   min-height: clamp(340px, 52vh, 480px);
-  border-radius: calc(var(--shop-radius) * 2 + 6px);
+  border-radius: calc(var(--shop-radius) + 10px);
   animation: stream-fade 500ms ease both;
 }
 
@@ -332,14 +389,13 @@
   }
 }
 
+/* Under the slide, so no button ever lies over a face. */
 .stream-carousel-controls {
-  position: absolute;
-  top: 18px;
-  right: 18px;
-  z-index: 2;
   display: flex;
   align-items: center;
+  justify-content: flex-end;
   gap: 10px;
+  margin-top: 12px;
 }
 
 .stream-round {
@@ -349,7 +405,7 @@
   height: 42px;
   border: 1px solid color-mix(in srgb, var(--shop-ink) 40%, transparent);
   border-radius: 999px;
-  background: color-mix(in srgb, var(--shop-page) 55%, transparent);
+  background: var(--shop-surface);
   color: var(--shop-ink);
   font-size: 24px;
   line-height: 1;
@@ -361,7 +417,7 @@
   padding: 0 12px;
   border: 0;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--shop-page) 55%, transparent);
+  background: var(--shop-surface);
   color: var(--shop-ink);
   font: inherit;
   font-size: 13px;
@@ -527,10 +583,11 @@
   background: rgb(255 255 255 / 25%);
 }
 
+/* Bottom right: faces and designed titles sit higher up. */
 .stream-tile-ring {
   position: absolute;
-  top: 8px;
   right: 8px;
+  bottom: 8px;
   display: grid;
   place-items: center;
   border-radius: 999px;
@@ -542,8 +599,8 @@
 .stream-episode-badge,
 .stream-done {
   position: absolute;
-  padding: 3px 8px;
-  border-radius: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
   background: rgb(0 0 0 / 70%);
   color: #fff;
   font-size: 12px;
@@ -575,30 +632,36 @@
 /* ranked (A3) */
 
 .stream-ranked {
-  grid-auto-columns: clamp(200px, 21vw, 260px) !important;
+  grid-auto-columns: clamp(220px, 22vw, 280px) !important;
 }
 
 .stream-ranked a {
   display: flex;
   align-items: flex-end;
+  gap: 14px;
   color: var(--shop-ink);
   text-decoration: none;
 }
 
+/* The whole number stands beside its cover: nothing hides it and it hides no one. */
 .stream-rank {
-  flex: none;
-  margin-right: -22px;
-  color: transparent;
+  flex: 1;
+  color: color-mix(in srgb, var(--shop-accent) 92%, var(--shop-ink));
   font-family: var(--shop-heading-font), sans-serif;
-  font-size: clamp(120px, 13vw, 180px);
+  font-size: clamp(72px, 8vw, 112px);
   font-weight: 800;
-  line-height: 0.78;
-  -webkit-text-stroke: 3px color-mix(in srgb, var(--shop-ink) 55%, transparent);
+  letter-spacing: -0.06em;
+  line-height: 0.8;
+  text-align: right;
+}
+
+.stream-ranked li:nth-child(n + 10) .stream-rank {
+  font-size: clamp(52px, 5.6vw, 76px);
 }
 
 .stream-ranked .course-image {
   position: relative;
-  width: 62%;
+  width: 66%;
   flex: none;
   transition: transform 220ms ease;
 }
@@ -611,6 +674,45 @@
 
 .stream-detail-hero {
   min-height: clamp(440px, 66vh, 600px);
+}
+
+/* Designed art is shown whole beside the text: no cropped head, no words over the picture. */
+.stream-detail-hero[data-titled] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  align-items: center;
+  gap: clamp(24px, 4vw, 56px);
+  min-height: 0;
+  width: min(calc(100% - 2 * var(--site-pad)), var(--site-max));
+  margin: 0 auto;
+  padding: clamp(20px, 3vw, 36px) 0 8px;
+  overflow: visible;
+}
+
+.stream-detail-hero[data-titled]::after {
+  display: none;
+}
+
+.stream-detail-hero[data-titled] .stream-billboard-art {
+  position: relative;
+  inset: auto;
+  order: 2;
+  aspect-ratio: 3 / 2;
+  border-radius: calc(var(--shop-radius) + 8px);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 40%);
+}
+
+.stream-detail-hero[data-titled] .stream-billboard-text {
+  width: auto;
+  margin: 0;
+  padding: 0;
+}
+
+.stream-detail-hero[data-titled] .stream-hero-sub {
+  font-family: var(--shop-heading-font), sans-serif;
+  font-size: clamp(22px, 2.6vw, 34px);
+  font-weight: 700;
+  line-height: 1.35;
 }
 
 .stream-detail-body {
@@ -640,7 +742,7 @@
   min-height: 42px;
   padding: 0 14px;
   border: 1px solid var(--shop-line);
-  border-radius: 6px;
+  border-radius: var(--shop-radius);
   background: var(--shop-surface);
   color: var(--shop-ink);
   font: inherit;
@@ -666,8 +768,7 @@
   width: 100%;
   padding: 18px 14px;
   border: 0;
-  border-bottom: 1px solid var(--shop-line);
-  border-radius: 0;
+  border-radius: var(--shop-radius);
   background: none;
   color: var(--shop-ink);
   font: inherit;
@@ -678,10 +779,6 @@
 .stream-episode:hover,
 .stream-episode[aria-current] {
   background: var(--shop-soft);
-}
-
-.stream-episode[aria-current] {
-  border-radius: var(--shop-radius);
 }
 
 .stream-episode-number {
@@ -928,7 +1025,7 @@
   width: 100%;
   padding: 10px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--shop-radius-small);
   background: none;
   color: var(--shop-ink);
   font: inherit;
@@ -1060,7 +1157,7 @@
   width: 100%;
   padding: 6px;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--shop-radius);
   background: none;
   color: var(--shop-ink);
   font: inherit;
@@ -1147,12 +1244,17 @@
     grid-template-columns: 1fr;
   }
 
+  .stream-detail-hero[data-titled],
   .stream-detail-body,
   .stream-theater-grid,
   .stream-theater-grid.is-posters,
   .stream-theater-grid.is-single,
   .stream-theater.is-rail {
     grid-template-columns: 1fr;
+  }
+
+  .stream-detail-hero[data-titled] .stream-billboard-art {
+    order: -1;
   }
 
   .stream-poster-column,
@@ -1223,10 +1325,22 @@
     padding-bottom: 20px;
   }
 
+  .stream-billboard[data-titled] {
+    min-height: 0;
+  }
+
+  .stream-billboard[data-titled] .stream-billboard-text {
+    margin-top: 12px;
+  }
+
+  .stream-billboard[data-titled] .stream-actions,
+  .stream-billboard[data-titled] .stream-hero-progress {
+    flex: 1 0 100%;
+    max-width: none;
+  }
+
   .stream-carousel-controls {
-    position: static;
     justify-content: center;
-    padding: 10px 0 0;
   }
 
   .stream-carousel-slide[data-titled] .stream-carousel-art {

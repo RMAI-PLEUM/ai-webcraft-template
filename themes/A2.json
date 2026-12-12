@@ -22,7 +22,7 @@
   "tokens": {
     "fontFamily": "Prompt",
     "fontStylesheet": "https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700&display=swap",
-    "radius": "10px",
+    "radius": "16px",
     "scheme": "dark",
     "light": {
       "page": "#f6f5f3",

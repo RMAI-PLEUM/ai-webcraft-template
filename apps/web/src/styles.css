@@ -83,6 +83,11 @@ select {
   outline: 3px solid color-mix(in srgb, var(--focus) 45%, transparent);
   outline-offset: 2px;
 }
+/* A button that reads as text: no default grey box. */
+.text-button {
+  border: 0;
+  background: none;
+}
 .skip-link {
   position: fixed;
   z-index: 100;
