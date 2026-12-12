@@ -971,19 +971,17 @@ export function LmsNextAdminEditor({ runtime }: { runtime: NextAdminRuntime }) {
               </div>
               <span className="next-admin-status">แก้ไขบทเรียน</span>
             </div>
-            dirty ? (<p role="note">บันทึกฉบับร่างก่อนเพิ่มหรือเปลี่ยนคลิป</p>
-            ) : (
             <InlineLessonVideo
               key={lesson.id}
               lessonTitle={lesson.title}
               existingMediaId={lesson.videoMediaId}
               previewOnly={false}
+              unsaved={dirty}
               onBusyChange={setVideoBusy}
               onAttach={async (mediaId) => {
                 applySaved(await runtime.attachVideo(course.id, lesson.id, mediaId));
               }}
             />
-            )
             <section
               className="next-admin-paper next-admin-lesson-editor"
               inert={saving || videoBusy}

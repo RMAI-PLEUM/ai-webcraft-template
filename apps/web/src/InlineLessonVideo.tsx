@@ -16,12 +16,15 @@ export function InlineLessonVideo({
   lessonTitle,
   existingMediaId,
   previewOnly,
+  unsaved,
   onBusyChange,
   onAttach,
 }: {
   lessonTitle: string;
   existingMediaId: string | null;
   previewOnly: boolean;
+  /** Attaching reloads the saved course, so it must wait until the draft has no unsaved edits. */
+  unsaved: boolean;
   onBusyChange: (busy: boolean) => void;
   onAttach: (mediaId: string) => Promise<void>;
 }) {
@@ -82,7 +85,7 @@ export function InlineLessonVideo({
     }
   }
   async function upload() {
-    if (!delivery || inFlightRef.current || ambiguous || previewOnly) return;
+    if (!delivery || inFlightRef.current || ambiguous || previewOnly || unsaved) return;
     inFlightRef.current = true;
     const controller = new AbortController();
     abortRef.current = controller;
@@ -149,7 +152,8 @@ export function InlineLessonVideo({
     }
   }
   async function attach() {
-    if (!receipt || inFlightRef.current || confirmation !== 'ACTIVATE MEDIA VERSION') return;
+    if (!receipt || unsaved || inFlightRef.current || confirmation !== 'ACTIVATE MEDIA VERSION')
+      return;
     inFlightRef.current = true;
     setState('attaching');
     try {
@@ -269,11 +273,17 @@ export function InlineLessonVideo({
               Library ก่อนเริ่มใหม่
             </p>
           )}
+          {unsaved && !busy && (
+            <p role="note">
+              <strong>บันทึกฉบับร่างก่อน</strong> แล้วปุ่มอัปโหลดและแนบวิดีโอจะกดได้
+              ไฟล์ที่เลือกหรืออัปโหลดไว้ยังอยู่
+            </p>
+          )}
           <div className="upload-actions">
             {(state === 'idle' || state === 'failed') && (
               <button
                 className="primary-button"
-                disabled={!delivery || ambiguous}
+                disabled={!delivery || ambiguous || unsaved}
                 onClick={() => void upload()}
               >
                 {receipt ? 'ลองอัปโหลดรายการเดิมอีกครั้ง' : 'อัปโหลดวิดีโอ'}
@@ -297,7 +307,7 @@ export function InlineLessonVideo({
             {state === 'ready' && (
               <button
                 className="primary-button"
-                disabled={confirmation !== 'ACTIVATE MEDIA VERSION'}
+                disabled={unsaved || confirmation !== 'ACTIVATE MEDIA VERSION'}
                 onClick={() => void attach()}
               >
                 ตรวจแล้ว เปิดใช้และแนบวิดีโอ
