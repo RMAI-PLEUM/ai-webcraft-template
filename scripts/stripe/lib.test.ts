@@ -192,8 +192,16 @@ describe('opening pages and finding the Stripe CLI', () => {
       `${local}\\Microsoft\\WinGet\\Links\\stripe.exe`,
       `${local}\\Microsoft\\WinGet\\Packages\\Stripe.StripeCli_Microsoft.Winget.Source_8wekyb3d8bbwe\\stripe.exe`,
     ]);
-    expect(stripeCliCandidates('darwin', {})).toContain('/opt/homebrew/bin/stripe');
     expect(stripeCliCandidates('linux', {})[0]).toBe('stripe');
+  });
+
+  it("finds a Mac's CLI from Stripe's installer or Homebrew, on Apple and Intel chips", () => {
+    expect(stripeCliCandidates('darwin', { HOME: '/Users/student' })).toEqual([
+      'stripe',
+      '/Users/student/.stripe/bin/stripe',
+      '/opt/homebrew/bin/stripe',
+      '/usr/local/bin/stripe',
+    ]);
   });
 
   it('prefers Chrome, where the student is signed in to Stripe', () => {
@@ -204,6 +212,10 @@ describe('opening pages and finding the Stripe CLI', () => {
       'C:\\L\\Google\\Chrome\\Application\\chrome.exe',
     ]);
     expect(chromeCandidates('darwin', {})).toEqual(['/Applications/Google Chrome.app']);
+    expect(chromeCandidates('darwin', { HOME: '/Users/student' })).toEqual([
+      '/Applications/Google Chrome.app',
+      '/Users/student/Applications/Google Chrome.app',
+    ]);
     expect(chromeCandidates('linux', {})).toEqual([]);
   });
 });

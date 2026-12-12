@@ -161,6 +161,8 @@ export const STRIPE_API_KEYS_URL = 'https://dashboard.stripe.com/test/apikeys';
 /**
  * Places to look for the Stripe CLI, in order. A fresh `winget install` is not on the PATH of
  * programs that were already running (such as Claude), so the usual install folders follow.
+ * On a Mac, Claude may start without Homebrew's folder on its PATH, and Stripe's own installer
+ * uses ~/.stripe/bin, which needs neither Homebrew nor an administrator password.
  */
 export function stripeCliCandidates(platform, env, wingetPackages = []) {
   if (platform === 'win32') {
@@ -173,8 +175,11 @@ export function stripeCliCandidates(platform, env, wingetPackages = []) {
         .map((name) => `${local}\\Microsoft\\WinGet\\Packages\\${name}\\stripe.exe`),
     ];
   }
-  if (platform === 'darwin') return ['stripe', '/opt/homebrew/bin/stripe', '/usr/local/bin/stripe'];
-  return ['stripe', '/usr/local/bin/stripe', '/usr/bin/stripe'];
+  const own = env.HOME ? [`${env.HOME}/.stripe/bin/stripe`] : [];
+  if (platform === 'darwin') {
+    return ['stripe', ...own, '/opt/homebrew/bin/stripe', '/usr/local/bin/stripe'];
+  }
+  return ['stripe', ...own, '/usr/local/bin/stripe', '/usr/bin/stripe'];
 }
 
 /** Chrome first (the student is signed in to Stripe there), then the default browser. */
@@ -184,7 +189,11 @@ export function chromeCandidates(platform, env) {
       .filter(Boolean)
       .map((root) => `${root}\\Google\\Chrome\\Application\\chrome.exe`);
   }
-  if (platform === 'darwin') return ['/Applications/Google Chrome.app'];
+  if (platform === 'darwin') {
+    // Without an administrator password, people drag Chrome to their own Applications folder.
+    const app = '/Applications/Google Chrome.app';
+    return env.HOME ? [app, `${env.HOME}${app}`] : [app];
+  }
   return [];
 }
 
