@@ -92,6 +92,19 @@ export type CourseExtras = {
   category?: string;
 };
 
+export type CheckoutCorners = 'rectangular' | 'rounded' | 'pill';
+export type CheckoutFont = 'default' | 'chakra_petch' | 'pridi' | 'roboto';
+
+/** Optional look of Stripe's payment page. Null or missing values follow the theme. */
+export type CheckoutConfig = {
+  backgroundColor?: string | null;
+  buttonColor?: string | null;
+  corners?: CheckoutCorners | null;
+  font?: CheckoutFont | null;
+  /** One short line above the pay button. */
+  message?: string | null;
+};
+
 export type ShopConfig = {
   shopName: string;
   shortName: string;
@@ -102,6 +115,7 @@ export type ShopConfig = {
   colorOverrides: Partial<ColorScheme>;
   /** Optional heading font override, e.g. "Sarabun". Uses the theme's font when null. */
   fontOverride: string | null;
+  checkout?: CheckoutConfig | undefined;
   /** ISO 4217 currency used for every course price and Stripe Checkout, e.g. "THB". */
   currency: string;
   /** BCP 47 locale for price formatting and Stripe Checkout language, e.g. "th-TH". */

@@ -1,9 +1,11 @@
 import rawShop from '../../../shop.config.json';
 
+import { checkoutProblems } from './checkout';
 import { THEME_CODES, themes, type ThemeCode } from './themes';
 import type { ColorScheme, ShopConfig, ThemeDefinition } from './types';
 
 export type {
+  CheckoutConfig,
   ColorScheme,
   CourseExtras,
   FamilyId,
@@ -11,6 +13,7 @@ export type {
   ThemeDefinition,
   ThemeStructure,
 } from './types';
+export { checkoutBrand, type CheckoutBrand } from './checkout';
 export { THEME_CODES, themes, type ThemeCode } from './themes';
 
 export function isThemeCode(value: string): value is ThemeCode {
@@ -33,6 +36,7 @@ export function validateShopConfig(input: ShopConfig): ShopConfig {
       if (path !== undefined && !/^\/[^/]/.test(path))
         problems.push(`courses.${slug}.${key} must be a site path starting with /`);
     }
+  problems.push(...checkoutProblems(input.checkout));
   if (problems.length) throw new Error(`shop.config.json: ${problems.join('; ')}`);
   return input;
 }

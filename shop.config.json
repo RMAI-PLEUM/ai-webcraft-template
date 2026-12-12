@@ -11,6 +11,13 @@
   },
   "colorOverrides": {},
   "fontOverride": null,
+  "checkout": {
+    "backgroundColor": null,
+    "buttonColor": null,
+    "corners": null,
+    "font": null,
+    "message": null
+  },
   "currency": "THB",
   "locale": "th-TH",
   "features": {

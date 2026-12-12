@@ -1,12 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseRuntimeConfig } from '@lms/config';
+import { activeTheme, checkoutBrand, shop } from '@lms/shop';
 
 import { app } from '../app';
 import { createActivation, createAuth, initializeProvisionedAccount } from '../auth/better-auth';
 import { communicationTestDatabase } from '../communication/test-database';
 import type { Bindings } from '../types';
-import { checkoutForm, stripeLocale, verifyStripeSignature } from './stripe';
+import { checkoutForm, publicImageUrl, stripeLocale, verifyStripeSignature } from './stripe';
 
 type Fixture = ReturnType<typeof communicationTestDatabase>;
 const fixtures: Fixture[] = [];
@@ -157,6 +158,32 @@ function checkout(fixture: Fixture, slug: string, overrides: Partial<Bindings> =
     { method: 'POST', headers: { Origin: origin } },
     bindings(fixture, overrides),
   );
+}
+
+/** Stubs Stripe with one answer per attempt. */
+function stripeAnswers(statuses: number[]) {
+  const answers = [...statuses];
+  const mock = vi.fn(async () => {
+    const status = answers.shift() ?? 500;
+    return new Response(
+      JSON.stringify(
+        status === 200
+          ? { url: 'https://checkout.stripe.com/c/pay/fixture' }
+          : { error: { param: 'branding_settings' } },
+      ),
+      { status },
+    );
+  });
+  vi.stubGlobal('fetch', mock);
+  return mock;
+}
+
+function stripeCall(mock: ReturnType<typeof stripeAnswers>, index: number) {
+  const [, init] = mock.mock.calls[index] as unknown as [string, RequestInit];
+  return {
+    form: init.body as URLSearchParams,
+    version: (init.headers as Record<string, string>)['Stripe-Version'],
+  };
 }
 
 const localOrigin = 'http://localhost:5173';
@@ -340,6 +367,63 @@ describe('course checkout', () => {
     expect(form.get('line_items[0][price_data][product_data][name]')).toBe('Course sample-course');
     expect(form.get('metadata[lms_namespace]')).toBe(namespace);
     expect(form.get('success_url')).toBe(`${origin}/courses/sample-course?checkout=success`);
+  });
+
+  it("dresses Stripe's page in the shop's name, colours and public images", async () => {
+    const fixture = setup();
+    fixture.sqlite.exec('PRAGMA foreign_keys = OFF');
+    fixture.sqlite.exec(`UPDATE course_publication SET thumbnail_media_id = 'cover-fixture'`);
+    const fetchMock = stripeAnswers([200]);
+    expect((await checkout(fixture, 'sample-course')).status).toBe(200);
+    const { form, version } = stripeCall(fetchMock, 0);
+    expect(version).toBe('2025-09-30.clover');
+    const brand = checkoutBrand(shop, activeTheme());
+    expect(form.get('branding_settings[display_name]')).toBe(shop.shopName);
+    expect(form.get('branding_settings[background_color]')).toBe(brand.backgroundColor);
+    expect(form.get('branding_settings[button_color]')).toBe(brand.buttonColor);
+    expect(form.get('branding_settings[border_style]')).toBe(brand.corners);
+    expect(form.get('branding_settings[icon][type]')).toBe('url');
+    expect(form.get('branding_settings[icon][url]')).toBe(`${origin}${shop.logo.appIcon192}`);
+    expect(form.get('line_items[0][price_data][product_data][images][0]')).toBe(
+      `${origin}/api/public/courses/sample-course/cover`,
+    );
+  });
+
+  it('still sells when Stripe refuses the images, then the whole look', async () => {
+    const fixture = setup();
+    const fetchMock = stripeAnswers([400, 400, 200]);
+    const response = await checkout(fixture, 'sample-course');
+    expect(response.status).toBe(200);
+    const [full, noImages, plain] = [0, 1, 2].map((index) => stripeCall(fetchMock, index));
+    expect(full!.form.has('branding_settings[icon][url]')).toBe(true);
+    expect(noImages!.form.has('branding_settings[icon][url]')).toBe(false);
+    expect(noImages!.form.has('branding_settings[button_color]')).toBe(true);
+    expect(
+      [...plain!.form.keys()].filter((key) => /branding|images|custom_text/.test(key)),
+    ).toEqual([]);
+    expect(plain!.version).toBe('2024-06-20');
+    for (const { form } of [full!, noImages!, plain!]) {
+      expect(form.get('line_items[0][price_data][unit_amount]')).toBe('149000');
+      expect(form.get('metadata[lms_course_id]')).toBe(courseId);
+    }
+  });
+
+  it('gives up after the plain order is refused too, and does not retry other failures', async () => {
+    const refused = stripeAnswers([400, 400, 400]);
+    expect((await checkout(setup(), 'sample-course')).status).toBe(503);
+    expect(refused).toHaveBeenCalledTimes(3);
+    const badKey = stripeAnswers([401]);
+    expect((await checkout(setup(), 'sample-course')).status).toBe(503);
+    expect(badKey).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends Stripe only image addresses it can reach', () => {
+    expect(publicImageUrl('/app-icons/icon-192.png', origin)).toBe(
+      `${origin}/app-icons/icon-192.png`,
+    );
+    expect(publicImageUrl('/app-icons/icon-192.png', 'http://localhost:5173')).toBeUndefined();
+    expect(publicImageUrl('/app-icons/icon-192.png', 'https://localhost:5173')).toBeUndefined();
+    expect(publicImageUrl(undefined, origin)).toBeUndefined();
   });
 
   it.each(['free-course', 'soon-course', 'missing-course'])(
