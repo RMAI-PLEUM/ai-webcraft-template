@@ -1,11 +1,25 @@
 /**
- * Pure helpers for `pnpm staging:setup` and `pnpm staging:stripe`. Nothing here touches the
- * network, the disk or a terminal, and nothing here knows about the production environment.
+ * Pure helpers for `pnpm staging:setup`, `pnpm staging:stripe`, `pnpm production:setup` and
+ * `pnpm production:stripe`. Nothing here touches the network, the disk or a terminal.
  */
 import { createHash } from 'node:crypto';
 
-/** Values of the "staging" part of apps/worker/wrangler.jsonc that the setup reads or fills in. */
-const STAGING_KEYS = [
+/** The test site and the real shop: their part of wrangler.jsonc, their name, their commands. */
+export const STAGING = {
+  env: 'staging',
+  site: 'เว็บเดโม',
+  setup: 'pnpm staging:setup',
+  stripe: 'pnpm staging:stripe',
+};
+export const PRODUCTION = {
+  env: 'production',
+  site: 'ร้านจริง',
+  setup: 'pnpm production:setup',
+  stripe: 'pnpm production:stripe',
+};
+
+/** Values in one environment of apps/worker/wrangler.jsonc that the setup reads or fills in. */
+const SETTINGS = [
   'name',
   'APP_NAME',
   'MAIL_FROM',
@@ -85,15 +99,16 @@ export function isPlaceholder(value) {
 }
 
 /**
- * The staging settings the setup works with. A value that is missing is ''.
+ * The settings of one environment that the setup works with. A value that is missing is ''.
  *
  * @param {string} text wrangler.jsonc
+ * @param {string} environment
  * @returns {Record<string, string>}
  */
-export function readStaging(text) {
-  const range = environmentRange(text, 'staging');
+export function readSettings(text, environment) {
+  const range = environmentRange(text, environment);
   return Object.fromEntries(
-    STAGING_KEYS.map((name) => {
+    SETTINGS.map((name) => {
       const token = range && stringValue(text, range, name);
       return [name, token ? JSON.parse(text.slice(token.start, token.end)) : ''];
     }),
@@ -101,21 +116,205 @@ export function readStaging(text) {
 }
 
 /**
- * Change staging settings in place. Comments, other environments and line endings stay as they are.
+ * Change settings of one environment in place. Comments, other environments and line endings stay
+ * as they are.
  *
  * @param {string} text wrangler.jsonc
+ * @param {string} environment
  * @param {Record<string, string>} values
  */
-export function writeStaging(text, values) {
+export function writeSettings(text, environment, values) {
   let next = text;
   for (const [name, value] of Object.entries(values)) {
-    const range = environmentRange(next, 'staging');
+    const range = environmentRange(next, environment);
     const token = range && stringValue(next, range, name);
-    if (!token) throw new Error(`wrangler.jsonc: staging.${name} not found`);
+    if (!token) throw new Error(`wrangler.jsonc: ${environment}.${name} not found`);
     next = next.slice(0, token.start) + JSON.stringify(value) + next.slice(token.end);
   }
   return next;
 }
+
+export const readStaging = (text) => readSettings(text, 'staging');
+export const writeStaging = (text, values) => writeSettings(text, 'staging', values);
+
+/** The "routes" list of the real shop: where it starts and ends, and what it names. Or null. */
+function productionRoutes(text, range) {
+  const within = [...tokens(text, range.start, range.end)];
+  let depth = 0;
+  for (const [index, token] of within.entries()) {
+    const name = token.type === 'string' && text.slice(token.start + 1, token.end - 1);
+    if (depth === 0 && name === 'routes' && within[index + 1]?.type === ':') {
+      const rest = within.slice(index + 2);
+      let level = 0;
+      const last = rest.findIndex(({ type }) => {
+        if (type === '[') level += 1;
+        else if (type === ']') level -= 1;
+        return level === 0;
+      });
+      if (rest[0]?.type !== '[' || last === -1)
+        throw new Error('wrangler.jsonc: routes is not a list');
+      const list = [];
+      let opened = null;
+      for (const [at, part] of rest.slice(0, last).entries()) {
+        if (part.type === '{') opened = part;
+        else if (part.type === '}' && opened) {
+          const item = { start: opened.end, end: part.start };
+          const pattern = stringValue(text, item, 'pattern');
+          const custom = /"custom_domain"\s*:\s*true/.test(text.slice(item.start, item.end));
+          if (pattern)
+            list.push({ pattern: JSON.parse(text.slice(pattern.start, pattern.end)), custom });
+          opened = null;
+        } else if (part.type === 'string' && !opened && rest[at + 1]?.type !== ':')
+          list.push({ pattern: JSON.parse(text.slice(part.start, part.end)), custom: false });
+      }
+      return { start: rest[0].start, end: rest[last].end, list };
+    }
+    if (token.type === '{' || token.type === '[') depth += 1;
+    else if (token.type === '}' || token.type === ']') depth -= 1;
+  }
+  return null;
+}
+
+/**
+ * The addresses wrangler.jsonc already connects the real shop to.
+ *
+ * @param {string} text wrangler.jsonc
+ * @returns {{ pattern: string, custom: boolean }[]}
+ */
+export function readDomainRoutes(text) {
+  const range = environmentRange(text, 'production');
+  return (range && productionRoutes(text, range)?.list) ?? [];
+}
+
+/**
+ * Connect the real shop to its domain in wrangler.jsonc: fill in the commented "routes" line of
+ * the template, or replace the list that is there. A list that already has the domain stays.
+ *
+ * @param {string} text wrangler.jsonc
+ * @param {string} hostname
+ */
+export function writeDomainRoute(text, hostname) {
+  const range = environmentRange(text, 'production');
+  if (!range) throw new Error('wrangler.jsonc: env.production not found');
+  const list = `[{ "pattern": ${JSON.stringify(hostname)}, "custom_domain": true }]`;
+  const routes = productionRoutes(text, range);
+  if (routes?.list.some(({ pattern, custom }) => custom && pattern === hostname)) return text;
+  if (routes) return text.slice(0, routes.start) + list + text.slice(routes.end);
+  const part = text.slice(range.start, range.end);
+  const commented = /^([ \t]*)\/\/[ \t]*"routes"[^\r\n]*/m;
+  const next = commented.test(part)
+    ? part.replace(commented, (_line, indent) => `${indent}"routes": ${list},`)
+    : `${text.includes('\r\n') ? '\r\n' : '\n'}      "routes": ${list},${part}`;
+  return text.slice(0, range.start) + next + text.slice(range.end);
+}
+
+/** "https://Shop.com/" or "shop.com" as a plain host name, or '' when it isn't one. */
+export function domainName(raw) {
+  const value = String(raw ?? '').trim();
+  let url;
+  try {
+    url = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`);
+  } catch {
+    return '';
+  }
+  const plain = url.pathname === '/' && !url.search && !url.hash && !url.port && !url.username;
+  const host = url.hostname.replace(/\.$/, '');
+  return plain && /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{1,62}$/.test(host)
+    ? host
+    : '';
+}
+
+/** The Cloudflare zone a host name belongs to, or null. */
+export function zoneOf(hostname, zones) {
+  return (
+    zones
+      .filter(({ name }) => hostname === name || hostname.endsWith(`.${name}`))
+      .sort((a, b) => b.name.length - a.name.length)[0] ?? null
+  );
+}
+
+/**
+ * The full DNS name of a record Resend asks for. Resend writes names relative to the bare domain
+ * ("send.mail" for mail.shop.com). Whatever part of the sender domain the name ends with is taken
+ * once, so "send", "send.mail.shop" (for mail.shop.co.th) and a full name work too.
+ */
+export function recordHost(name, senderDomain, zoneName) {
+  const given = name.toLowerCase().replace(/\.$/, '');
+  if (given === zoneName || given.endsWith(`.${zoneName}`)) return given;
+  const labels = senderDomain.split('.');
+  for (let count = labels.length; count > 0; count -= 1) {
+    const part = labels.slice(0, count).join('.');
+    if (given === part) return senderDomain;
+    if (given.endsWith(`.${part}`)) return `${given.slice(0, -part.length)}${senderDomain}`;
+  }
+  return `${given}.${senderDomain}`;
+}
+
+/** Compare DNS values the way DNS does: quotes and split strings in TXT, case and final dots. */
+export function sameDnsValue(type, a, b) {
+  const plain = (value) =>
+    type === 'TXT'
+      ? value.trim().replace(/"\s+"/g, '').replace(/^"|"$/g, '')
+      : value.trim().toLowerCase().replace(/\.$/, '');
+  return plain(a) === plain(b);
+}
+
+/**
+ * Which of Resend's records still have to be added to the domain, and which can't be because the
+ * name is already used for something else. Nothing that exists is ever changed.
+ *
+ * @param {{ type: string, name: string, content: string, priority?: number }[]} wanted
+ * @param {{ type: string, name: string, content: string }[]} existing
+ */
+export function planDnsRecords(wanted, existing) {
+  const missing = [];
+  const conflicts = [];
+  for (const record of wanted) {
+    const here = existing.filter(({ name }) => name.toLowerCase() === record.name);
+    if (
+      here.some(
+        ({ type, content }) =>
+          type === record.type && sameDnsValue(type, content ?? '', record.content),
+      )
+    )
+      continue;
+    const blocking = here.filter(
+      ({ type }) => type === record.type || type === 'CNAME' || record.type === 'CNAME',
+    );
+    if (blocking.length) conflicts.push(...blocking);
+    else missing.push(record);
+  }
+  return { missing, conflicts };
+}
+
+/** Records that already send visitors of this exact host name somewhere. */
+export function websiteRecords(hostname, existing) {
+  return existing.filter(
+    ({ name, type }) =>
+      name.toLowerCase() === hostname && ['A', 'AAAA', 'CNAME', 'HTTPS', 'NS'].includes(type),
+  );
+}
+
+/** Records like *.shop.com that answer for this host name while it has no record of its own. */
+export function wildcardRecords(hostname, existing) {
+  return existing.filter(
+    ({ name, type }) =>
+      name.startsWith('*.') &&
+      hostname.endsWith(name.slice(1).toLowerCase()) &&
+      ['A', 'AAAA', 'CNAME'].includes(type),
+  );
+}
+
+/**
+ * The owner's email was mistyped and they never signed in: close the links already sent, then
+ * change the address. Both touch only a shop whose single account is still waiting for its owner.
+ */
+const WAITING_OWNER = `SELECT u.id FROM "user" u JOIN app_account a ON a.user_id = u.id
+  WHERE u.email = ? AND u.role = 'super_admin' AND a.status = 'PENDING_ACTIVATION'
+    AND (SELECT COUNT(*) FROM "user") = 1`;
+export const CLOSE_OWNER_LINKS = `UPDATE activation_token SET invalidated_at = ?
+  WHERE used_at IS NULL AND invalidated_at IS NULL AND user_id IN (${WAITING_OWNER})`;
+export const CHANGE_OWNER_EMAIL = `UPDATE "user" SET email = ? WHERE id IN (${WAITING_OWNER})`;
 
 /** A Worker name that can be the first part of a workers.dev address. */
 export function isWorkerName(name) {
@@ -126,17 +325,20 @@ export function siteAddress(name, subdomain) {
   return `https://${name}.${subdomain}.workers.dev`;
 }
 
-/** The sender line of the test shop: Resend's own test sender, which needs no domain. */
-export function testMailFrom(shopName) {
+/** A sender line: the shop's name without characters that would break an email header. */
+export function mailFrom(shopName, address) {
   const name = shopName
     .replace(/[<>"\\,;:@\r\n]/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, 80);
-  return `${name || 'Course Shop'} <onboarding@resend.dev>`;
+  return `${name || 'Course Shop'} <${address}>`;
 }
 
-/** The R2 CORS rules of infra/r2-cors/staging-media.json for this shop's address. */
+/** The sender of the test shop: Resend's own test sender, which needs no domain. */
+export const testMailFrom = (shopName) => mailFrom(shopName, 'onboarding@resend.dev');
+
+/** The R2 CORS rules of infra/r2-cors/ for this shop's address. */
 export function corsRules(template, address) {
   const rules = structuredClone(template.rules);
   for (const rule of rules) rule.allowed.origins = [address];
@@ -144,18 +346,22 @@ export function corsRules(template, address) {
 }
 
 /**
- * Cloudflare's "create token" page with the one permission the shop needs already chosen
+ * Cloudflare's "create token" page with the permissions the shop needs already chosen: clip
+ * storage, and for the real shop also the domain's DNS records
  * (https://developers.cloudflare.com/fundamentals/api/how-to/account-owned-token-template/).
  */
-export function cloudflareTokenUrl(accountId, workerName) {
+export function cloudflareTokenUrl(accountId, workerName, { dns = false } = {}) {
   const url = new URL('https://dash.cloudflare.com/profile/api-tokens');
   url.searchParams.set(
     'permissionGroupKeys',
-    JSON.stringify([{ key: 'workers_r2', type: 'edit' }]),
+    JSON.stringify([
+      { key: 'workers_r2', type: 'edit' },
+      ...(dns ? [{ key: 'dns', type: 'edit' }] : []),
+    ]),
   );
   url.searchParams.set('accountId', accountId);
   url.searchParams.set('zoneId', 'all');
-  url.searchParams.set('name', `${workerName} clips`);
+  url.searchParams.set('name', `${workerName} ${dns ? 'clips and domain' : 'clips'}`);
   return url.href.replaceAll('+', '%20');
 }
 
@@ -188,6 +394,31 @@ export function r2Credentials(tokenId, tokenValue) {
     R2_ACCESS_KEY_ID: tokenId,
     R2_SECRET_ACCESS_KEY: createHash('sha256').update(tokenValue).digest('hex'),
   };
+}
+
+/**
+ * The key that takes real money. It is only ever typed into the page of `pnpm production:stripe`
+ * and only ever stored as a Cloudflare secret of the real shop.
+ *
+ * @returns {{ ok: true, value: string, restricted: boolean } | { ok: false, message: string }}
+ */
+export function classifyLiveKey(raw) {
+  const value = typeof raw === 'string' ? raw.trim().replace(/^["']|["']$/g, '') : '';
+  const refuse = (message) => ({ ok: false, message });
+  if (!value) return refuse('ยังไม่ได้ก๊อปคีย์ ก๊อปจากหน้า Stripe ก่อน');
+  if (/^(sk|rk)_test_/.test(value))
+    return refuse(
+      'นี่คือคีย์ทดสอบ ร้านจริงใช้คีย์ที่ขึ้นต้นด้วย sk_live_ ออกจากโหมดทดสอบ (Sandbox) ในหน้า Stripe ก่อน',
+    );
+  if (/^pk_/.test(value))
+    return refuse('นี่คือ Publishable key (pk_) ให้ก๊อป Secret key ที่ขึ้นต้นด้วย sk_live_ แทน');
+  if (/^whsec_/.test(value))
+    return refuse('นี่คือรหัส webhook ไม่ต้องใช้ ระบบสร้างให้เอง ให้ก๊อป Secret key (sk_live_)');
+  if (/[•*]|\.\.\./.test(value))
+    return refuse('คีย์นี้ถูกซ่อนอยู่ ก๊อปตอนที่ Stripe แสดงคีย์เต็ม หรือสร้างคีย์ใหม่');
+  if (!/^(sk|rk)_live_[A-Za-z0-9]{16,}$/.test(value))
+    return refuse('รูปแบบคีย์ไม่ถูก ให้ก๊อป Secret key ทั้งบรรทัด (ขึ้นต้นด้วย sk_live_)');
+  return { ok: true, value, restricted: value.startsWith('rk_') };
 }
 
 /** @returns {{ ok: true, value: string } | { ok: false, message: string }} */

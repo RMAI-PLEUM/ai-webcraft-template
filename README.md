@@ -214,7 +214,35 @@ pnpm staging:stripe                                                 # เชื�
 - โทเค็น Cloudflare มีสิทธิ์อ่านและแก้ R2 ทุก bucket ในบัญชี ถ้าอยากจำกัดเฉพาะ 3 bucket ให้สร้าง R2 API token เองแล้วใส่ secret ตามขั้นตอนข้างล่าง
 - คีย์หายหรือหลุด: ลบในเว็บของ Cloudflare หรือ Resend แล้วรันคำสั่งเดิมต่อท้ายด้วย `--again r2` หรือ `--again resend`
 
-### ทำเองทีละขั้น (production หรือเมื่อแบบอัตโนมัติใช้ไม่ได้)
+### ร้านจริงแบบอัตโนมัติ (แนะนำ)
+
+ทำหลัง staging ใช้งานได้ครบแล้ว และมีโดเมนที่สถานะเป็น **Active** ในบัญชี Cloudflare เดียวกัน รันที่ root ของ repo:
+
+```bash
+pnpm production:setup --domain mali-cake.com                                      # ดูแผน ยังไม่เปลี่ยนอะไร
+pnpm production:setup --yes https://mali-cake.com --owner <อีเมลเจ้าของร้าน>       # เปิดร้านจริง
+pnpm production:stripe                                                            # ดูแผนรับเงินจริง
+pnpm production:stripe --yes https://mali-cake.com                                # เชื่อม Stripe โหมดจริง
+```
+
+คุณทำแค่ 4 อย่าง:
+
+1. ก๊อปโทเค็น Cloudflare มาวาง 1 ครั้ง (สิทธิ์ R2 และ DNS หน้า Cloudflare เลือกไว้ให้แล้ว)
+2. กดอนุญาตใน Resend
+3. เปิดอีเมล แล้วตั้งรหัสผ่านเจ้าของร้านเอง
+4. ก๊อปคีย์ `sk_live_` จาก Stripe มาวาง 1 ครั้ง (หลัง Stripe อนุมัติบัญชีแล้ว)
+
+ที่เหลือสคริปต์ทำให้: ฐานข้อมูล R2 Turnstile และรหัสสุ่มชุดใหม่แยกจาก staging, เพิ่มโดเมน `mail.<โดเมน>` ใน Resend พร้อม DNS แล้วรอจนยืนยันเสร็จ, ตั้ง `MAIL_FROM`, ผูกโดเมน, ตาราง, build, deploy, บัญชีเจ้าของร้าน และ webhook โหมดจริง
+
+- ไม่แก้และไม่ลบ DNS record เดิม ถ้าโดเมนมีเว็บอยู่แล้ว สคริปต์จะหยุดและบอกว่าติด record ไหน ใช้โดเมนย่อยแทนได้ เช่น `learn.mali-cake.com`
+- ใช้กับร้านจริงที่ยังไม่เคยเปิด ถ้า production เปิดอยู่ที่ที่อยู่อื่นแล้ว (เช่น `.workers.dev`) หรือที่เก็บคลิปเป็นของอีกร้าน สคริปต์จะหยุดก่อนเปลี่ยนอะไร
+- พิมพ์อีเมลเจ้าของร้านผิด รันคำสั่งเดิมพร้อม `--owner` ที่ถูก ใช้ได้จนกว่าจะมีคนตั้งรหัสผ่าน ลิงก์ที่ส่งไปอีเมลเดิมจะใช้ไม่ได้ทันที
+- แตะเฉพาะ `production` และ deploy เฉพาะเมื่อใส่ `--yes` พร้อมที่อยู่ที่ตรงกัน
+- คีย์ `sk_live_` อยู่ในหน่วยความจำเท่านั้น ส่งเข้า secret ของ production โดยตรง ไม่เขียนลงไฟล์ในเครื่องและไม่ไปถึง staging
+- โทเค็น Cloudflare มีสิทธิ์แก้ R2 ทุก bucket และ DNS ทุกโดเมนในบัญชี สคริปต์ไม่เก็บตัวโทเค็นไว้ เก็บแค่คีย์ R2 ที่คำนวณจากโทเค็น ห้ามลบโทเค็นนี้ใน Cloudflare เพราะร้านจะอัปคลิปไม่ได้ (เอาสิทธิ์ DNS ออกจากโทเค็นทีหลังได้)
+- หยุดกลางทางแล้วรันคำสั่งเดิมซ้ำได้ คีย์หายหรือหลุดใช้ `--again r2`, `--again resend` หรือ `pnpm production:stripe --yes <ที่อยู่> --again`
+
+### ทำเองทีละขั้น (เมื่อแบบอัตโนมัติใช้ไม่ได้)
 
 ทุกคำสั่งด้านล่างรันในโฟลเดอร์ `apps/worker` หลังจาก `npx wrangler login` แล้ว
 
@@ -337,7 +365,9 @@ npx wrangler r2 bucket delete lms-template-demo-staging-media-files
 
 ### เปิดรับเงินจริง (ทำตอนเอาร้านขึ้นเว็บ)
 
-โค้ดเหมือนกันทุกบรรทัด ต่างกันแค่คีย์และ webhook: ยืนยันบัญชี Stripe ให้เสร็จ (ข้อมูลตัวตน บัญชีธนาคาร) แล้วตั้งคีย์ `sk_live_` ด้วย `wrangler secret put` ใน production ตามหัวข้อ 4 และทำตามขั้นตอนข้างล่าง คำสั่งซื้อทดสอบไม่ย้ายไปฝั่งจริง
+โค้ดเหมือนกันทุกบรรทัด ต่างกันแค่คีย์และ webhook: ยืนยันบัญชี Stripe ให้เสร็จ (ข้อมูลตัวตน บัญชีธนาคาร) แล้วรัน `pnpm production:stripe` (ดูหัวข้อ 4) สคริปต์เปิดหน้าให้วางคีย์ `sk_live_` แล้วสร้าง webhook ให้ คำสั่งซื้อทดสอบไม่ย้ายไปฝั่งจริง
+
+ถ้าทำเอง ให้ตั้งคีย์ `sk_live_` ด้วย `wrangler secret put` ใน production แล้วทำข้อ 1–2 ข้างล่าง ส่วนข้อ 3 ต้องทำเสมอ:
 
 1. ใน Stripe Dashboard ไปที่ **Developers → Webhooks → Add endpoint**
    - URL: `https://<ที่อยู่ร้านของคุณ>/api/integrations/stripe/webhook`
@@ -363,6 +393,8 @@ npx wrangler r2 bucket delete lms-template-demo-staging-media-files
 
 **ก่อนเปิดร้านจริง (มีโดเมนแล้ว):**
 
+`pnpm production:setup` ทำ 2 ข้อนี้ให้ production (กดอนุญาตใน Resend 1 ครั้ง) ถ้าทำเอง:
+
 1. ยืนยันโดเมนใน Resend เช่น `mail.โดเมนของคุณ` (ตั้ง SPF/DKIM ตามที่ Resend บอก)
 2. ตั้ง `MAIL_FROM` เป็น `ชื่อร้าน <hello@mail.โดเมนของคุณ>` ทั้งใน staging และ production (production ต้องใช้โดเมนที่ยืนยันแล้วเสมอ)
 
@@ -374,7 +406,7 @@ npx wrangler r2 bucket delete lms-template-demo-staging-media-files
 
 ## 7. สร้างเจ้าของร้านบน staging หรือ production (ทำครั้งเดียว)
 
-`pnpm staging:setup` ทำขั้นนี้ให้บน staging แล้ว ด้านล่างใช้กับ production หรือเมื่อทำเอง
+`pnpm staging:setup` และ `pnpm production:setup` ทำขั้นนี้ให้แล้ว ด้านล่างใช้เมื่อทำเอง
 
 1. ตั้งค่า 3 ตัวนี้ใน `vars` ของ environment นั้นชั่วคราว:
    - `OWNER_BOOTSTRAP_EMAIL`: อีเมลของคุณ (บน staging ต้องตรงกับ `MAIL_TEST_RECIPIENT_EMAIL`)

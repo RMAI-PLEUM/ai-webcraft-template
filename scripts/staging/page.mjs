@@ -1,7 +1,8 @@
 /**
- * The one page `pnpm staging:setup` shows the owner. It lives on this computer only
+ * The one page the setup commands show the owner. It lives on this computer only
  * (http://127.0.0.1, a random port and a one-time path), loads nothing from the internet, and
- * walks through: paste one Cloudflare token, press Allow in Resend, watch the site go online.
+ * walks through what is still missing: paste one Cloudflare token, press Allow in Resend, paste
+ * the live Stripe key (real shop only), then watch the rest happen.
  */
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
@@ -12,6 +13,7 @@ import { fileURLToPath } from 'node:url';
 
 import { chromeCandidates } from '../stripe/lib.mjs';
 import { SetupError } from './cloud.mjs';
+import { STAGING } from './lib.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const fontFolder = join(root, 'apps/web/node_modules/@fontsource-variable/noto-sans-thai/files');
@@ -23,12 +25,16 @@ const PAGE_LIFETIME_MS = 60 * 60_000;
 const CALLBACK = '/resend/callback';
 
 const TASKS = [
+  ['mail', 'ยืนยันโดเมนอีเมลของร้าน (ปกติไม่กี่นาที)'],
   ['tables', 'สร้างตารางในฐานข้อมูล'],
   ['build', 'ประกอบเว็บของร้าน'],
   ['deploy', 'ขึ้นเว็บบน Cloudflare'],
   ['open', 'ลองเปิดเว็บ'],
   ['owner', 'สร้างบัญชีเจ้าของร้านและส่งอีเมล (5–15 นาที)'],
+  ['webhook', 'สร้าง webhook และใส่คีย์ในร้าน'],
+  ['check', 'ลองให้ร้านรับสัญญาณจาก Stripe'],
 ];
+export const SITE_TASKS = ['tables', 'build', 'deploy', 'open', 'owner'];
 
 function escapeHtml(value) {
   return value.replace(
@@ -51,17 +57,145 @@ export function openInBrowser(target) {
   return run('xdg-open', [target]);
 }
 
-function html({ path, shopName, address, tokenUrl }) {
+const stepList = (steps) =>
+  `<ol>${steps.map(([title, detail]) => `<li><div><b>${title}</b><span>${detail}</span></div></li>`).join('')}</ol>`;
+const picture = (rows) =>
+  `<div class="win" aria-hidden="true"><div class="bar"><i></i><i></i><i></i></div>${rows}</div>`;
+
+/** Open a page, copy one value, come back and press one button. */
+function pasteView({ id, badge, title, lead, steps, open, what, from, aside, look }) {
+  return `<div class="view" data-view="${id}" hidden>
+    <section class="act">
+      ${badge}
+      <p class="count"></p>
+      <h1 tabindex="-1">${title}</h1>
+      <p>${lead}</p>
+      ${stepList(steps)}
+      <div class="pair">
+        <a class="button" data-open href="${escapeHtml(open)}" target="_blank" rel="noopener noreferrer">เปิดหน้า ${from}</a>
+        <button class="quiet" data-paste type="button">วาง${what}แล้วเชื่อม</button>
+      </div>
+      <p class="note" role="status" aria-live="polite"></p>
+      <details>
+        <summary>กดปุ่มแล้วไม่ได้ผล วาง${what}เอง</summary>
+        <form data-send="${id}" data-what="${what}" data-from="${from}" autocomplete="off">
+          <label for="${id}-value">คลิกช่องนี้ แล้วกด Ctrl+V (Mac: ⌘V)</label>
+          <input id="${id}-value" name="pasted" type="password" spellcheck="false" autocomplete="off" required>
+          <button type="submit">เชื่อม</button>
+        </form>
+      </details>
+    </section>
+    <aside class="see ${look}">${aside}</aside>
+  </div>`;
+}
+
+function storageView({ badge, tokenUrl, hostname, sender }) {
+  return pasteView({
+    id: 'r2',
+    badge,
+    title: sender ? 'ต่อโดเมนและที่เก็บคลิป' : 'ให้ร้านเก็บคลิปได้',
+    lead: 'ก๊อปโทเค็นจาก Cloudflare มาวาง ครั้งเดียวจบ',
+    steps: [
+      ['เปิดหน้า Cloudflare', 'เลือกค่าไว้ให้ครบแล้ว ไม่ต้องแก้อะไร'],
+      ['กด Continue to summary แล้วกด Create Token', 'ปุ่มอยู่ล่างสุดของหน้า'],
+      ['กด Copy แล้วกลับมาหน้านี้', 'ถ้า Chrome ถามเรื่องคลิปบอร์ด ให้กดอนุญาต'],
+    ],
+    open: tokenUrl,
+    what: 'โทเค็น',
+    from: 'Cloudflare',
+    look: 'cloudflare',
+    aside: `<p>หลังกด Create Token จะเห็นแบบนี้ กด Copy</p>
+      ${picture('<div class="row"><div><b>API token</b><code>••••••••••••••••</code></div><em>Copy</em></div>')}
+      <small>ภาพตัวอย่าง หน้าจริงอาจต่างเล็กน้อย<br>${
+        sender
+          ? `ระบบใช้โทเค็นนี้เพิ่ม DNS ของ ${sender} ตรวจว่า ${hostname} ว่าง และต่อที่เก็บคลิป (R2) ไม่แก้หรือลบ DNS เดิม ไม่แสดงบนจอ ไม่เข้าแชต และไม่ขึ้น GitHub`
+          : 'โทเค็นนี้ใช้กับที่เก็บไฟล์ (R2) ในบัญชีของคุณเท่านั้น ส่งเข้าที่เก็บรหัสลับของ Cloudflare โดยตรง ไม่แสดงบนจอ ไม่เข้าแชต และไม่ขึ้น GitHub'
+      }</small>`,
+  });
+}
+
+function resendView({ badge, path, shop, sender }) {
+  return `<div class="view" data-view="resend" hidden>
+    <section class="act">
+      ${badge}
+      <p class="count"></p>
+      <h1 tabindex="-1">ให้ร้านส่งอีเมลได้</h1>
+      <p>${sender ? `กดอนุญาตใน Resend แล้วระบบตั้งอีเมลผู้ส่ง hello@${sender} ให้เอง` : 'กดอนุญาตใน Resend ไม่ต้องก๊อปคีย์'}</p>
+      ${stepList([
+        ['กดปุ่มข้างล่าง', 'ล็อกอิน Resend ก่อนถ้าถูกถาม'],
+        ['กดอนุญาต (Allow)', 'แล้วจะกลับมาหน้านี้เอง'],
+      ])}
+      <a class="button" id="allow" href="${path}/resend">เชื่อม Resend</a>
+      <p class="note" role="status" aria-live="polite"></p>
+      <details>
+        <summary>กดแล้วไม่ได้ผล วางคีย์เอง</summary>
+        <form data-send="resend-key" autocomplete="off">
+          <label for="key">${sender ? `เพิ่มโดเมน ${sender} ใน Resend เองจนขึ้น Verified แล้ว` : ''}สร้างคีย์แบบ Sending access ที่ <a href="https://resend.com/api-keys" target="_blank" rel="noopener noreferrer">หน้า API Keys ของ Resend</a> แล้ววางที่นี่</label>
+          <input id="key" name="pasted" type="password" spellcheck="false" autocomplete="off" placeholder="re_…" required>
+          <button type="submit">เชื่อม</button>
+        </form>
+      </details>
+    </section>
+    <aside class="see resend">
+      <p>ในหน้า Resend กดปุ่มอนุญาต</p>
+      ${picture(`<div class="row"><div><b>${shop}</b>ขอสิทธิ์ใช้บัญชี Resend</div></div><div class="row"><div></div><em>Allow</em></div>`)}
+      <small>ภาพตัวอย่าง หน้าจริงอาจต่างเล็กน้อย<br>${
+        sender
+          ? 'สิทธิ์นี้ใช้จนโดเมนอีเมลยืนยันเสร็จ เพื่อเพิ่มโดเมนและสร้างคีย์ที่ส่งอีเมลได้อย่างเดียว แล้วระบบคืนสิทธิ์ให้เอง'
+          : 'สิทธิ์นี้ใช้ไม่กี่วินาทีเพื่อสร้างคีย์ที่ส่งอีเมลได้อย่างเดียว แล้วระบบคืนสิทธิ์ให้เอง'
+      }</small>
+    </aside>
+  </div>`;
+}
+
+const stripeView = ({ badge, hostname }) =>
+  pasteView({
+    id: 'stripe',
+    badge,
+    title: 'ให้ร้านรับเงินจริง',
+    lead: 'ก๊อปคีย์รับเงินจริงจาก Stripe มาวาง ครั้งเดียวจบ',
+    steps: [
+      ['เปิดหน้า Stripe', 'ดูให้แน่ว่าออกจากโหมดทดสอบ (Sandbox) แล้ว'],
+      [
+        'กด Create secret key',
+        'เลือกใช้กับเว็บของตัวเอง ให้สิทธิ์เต็ม (Full access) ตั้งชื่อเป็นชื่อร้าน แล้วกด Create key',
+      ],
+      [
+        'กดที่คีย์เพื่อก๊อป แล้วกลับมาหน้านี้',
+        'คีย์ขึ้นต้นด้วย sk_live_ และ Stripe แสดงให้ดูครั้งเดียว',
+      ],
+    ],
+    open: 'https://dashboard.stripe.com/apikeys',
+    what: 'คีย์',
+    from: 'Stripe',
+    look: 'stripe',
+    aside: `<p>คีย์ที่ถูกต้องขึ้นต้นด้วย sk_live_</p>
+      ${picture('<div class="row"><div><b>Secret key</b><code>sk_live_••••••••</code></div><em>Copy</em></div>')}
+      <small>ภาพตัวอย่าง หน้าจริงอาจต่างเล็กน้อย<br>คีย์นี้ใช้รับเงินและคืนเงินได้ ส่งเข้าที่เก็บรหัสลับของ ${hostname} บน Cloudflare โดยตรง ไม่เก็บในเครื่อง ไม่แสดงบนจอ ไม่เข้าแชต และไม่ขึ้น GitHub</small>`,
+  });
+
+function html({ path, shopName, address, tokenUrl, place, sender, need, tasks }) {
   const shop = escapeHtml(shopName);
   const site = escapeHtml(address);
+  const hostname = new URL(address).hostname;
   const badge = `<p class="shop"><i aria-hidden="true">${escapeHtml([...shopName][0].toUpperCase())}</i>${shop}</p>`;
+  const what = need.stripe
+    ? 'เปิดรับเงินจริง'
+    : place === STAGING
+      ? 'ขึ้นเว็บเดโม'
+      : 'เปิดร้านจริง';
+  const views = [
+    need.r2 && storageView({ badge, tokenUrl, hostname, sender }),
+    need.resend && resendView({ badge, path, shop, sender }),
+    need.stripe && stripeView({ badge, hostname }),
+  ].filter(Boolean);
   return `<!doctype html>
 <html lang="th">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>ขึ้นเว็บเดโม · ${shop}</title>
+<title>${what} · ${shop}</title>
 <style>
   @font-face { font-family: 'Noto Sans Thai Variable'; font-weight: 100 900; font-display: swap;
     src: url('${path}/font/thai') format('woff2'); unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC; }
@@ -87,6 +221,7 @@ function html({ path, shopName, address, tokenUrl }) {
     background: var(--ink); color: var(--card); font-style: normal; font-size: 18px; font-weight: 800; }
   .count { margin: 0 0 4px; font-size: 15px; font-weight: 600; }
   h1 { margin: 0 0 10px; font-size: clamp(27px, 4vw, 36px); line-height: 1.3; font-weight: 800; text-wrap: balance; outline: 0; }
+  .keep { display: inline-block; }
   ol, ul { margin: 24px 0; padding: 0; list-style: none; display: grid; gap: 14px; }
   ol { counter-reset: step; }
   ol li { counter-increment: step; display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; }
@@ -116,6 +251,7 @@ function html({ path, shopName, address, tokenUrl }) {
     background: var(--soft); color: var(--ink); font: inherit; }
   form button { width: auto; min-height: 48px; border-radius: 16px; font-size: 16px; }
   .see { display: flex; flex-direction: column; justify-content: center; gap: 18px; padding: clamp(24px, 4vw, 40px); background: #a83f00; color: #fff; }
+  .see.stripe { background: #4b32c3; }
   .see.resend { background: light-dark(#171717, #101010); }
   .see p { color: #fff; font-weight: 600; text-wrap: balance; }
   .see small { color: #f3e9e2; font-size: 13px; line-height: 1.6; }
@@ -127,6 +263,7 @@ function html({ path, shopName, address, tokenUrl }) {
   .row b { display: block; overflow-wrap: anywhere; }
   .row code { color: #595959; font: 13px ui-monospace, Consolas, monospace; }
   .row em { padding: 8px 14px; border-radius: 10px; background: #a83f00; color: #fff; box-shadow: 0 0 0 5px #ffd9bf; font-style: normal; font-weight: 700; }
+  .stripe .row em { background: #4b32c3; box-shadow: 0 0 0 5px #d9d2ff; }
   .resend .row em { background: #171717; box-shadow: 0 0 0 5px #d9d9d9; }
   #tasks li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 12px; align-items: center; }
   #tasks span { font-size: 16px; font-weight: 600; }
@@ -155,79 +292,19 @@ function html({ path, shopName, address, tokenUrl }) {
 </head>
 <body>
 <main>
-  <div class="view" data-view="r2" hidden>
-    <section class="act">
-      ${badge}
-      <p class="count"></p>
-      <h1 tabindex="-1">ให้ร้านเก็บคลิปได้</h1>
-      <p>ก๊อปโทเค็นจาก Cloudflare มาวาง ครั้งเดียวจบ</p>
-      <ol>
-        <li><div><b>เปิดหน้า Cloudflare</b><span>เลือกค่าไว้ให้ครบแล้ว ไม่ต้องแก้อะไร</span></div></li>
-        <li><div><b>กด Continue to summary แล้วกด Create Token</b><span>ปุ่มอยู่ล่างสุดของหน้า</span></div></li>
-        <li><div><b>กด Copy แล้วกลับมาหน้านี้</b><span>ถ้า Chrome ถามเรื่องคลิปบอร์ด ให้กดอนุญาต</span></div></li>
-      </ol>
-      <div class="pair">
-        <a class="button" id="open-token" href="${escapeHtml(tokenUrl)}" target="_blank" rel="noopener noreferrer">เปิดหน้า Cloudflare</a>
-        <button class="quiet" id="paste" type="button">วางโทเค็นแล้วเชื่อม</button>
-      </div>
-      <p class="note" role="status" aria-live="polite"></p>
-      <details>
-        <summary>กดปุ่มแล้วไม่ได้ผล วางโทเค็นเอง</summary>
-        <form data-send="r2" autocomplete="off">
-          <label for="token">คลิกช่องนี้ แล้วกด Ctrl+V (Mac: ⌘V)</label>
-          <input id="token" name="pasted" type="password" spellcheck="false" autocomplete="off" required>
-          <button type="submit">เชื่อม</button>
-        </form>
-      </details>
-    </section>
-    <aside class="see">
-      <p>หลังกด Create Token จะเห็นแบบนี้ กด Copy</p>
-      <div class="win" aria-hidden="true">
-        <div class="bar"><i></i><i></i><i></i></div>
-        <div class="row"><div><b>API token</b><code>••••••••••••••••</code></div><em>Copy</em></div>
-      </div>
-      <small>ภาพตัวอย่าง หน้าจริงอาจต่างเล็กน้อย<br>โทเค็นนี้ใช้กับที่เก็บไฟล์ (R2) ในบัญชีของคุณเท่านั้น ส่งเข้าที่เก็บรหัสลับของ Cloudflare โดยตรง ไม่แสดงบนจอ ไม่เข้าแชต และไม่ขึ้น GitHub</small>
-    </aside>
-  </div>
-
-  <div class="view" data-view="resend" hidden>
-    <section class="act">
-      ${badge}
-      <p class="count"></p>
-      <h1 tabindex="-1">ให้ร้านส่งอีเมลได้</h1>
-      <p>กดอนุญาตใน Resend ไม่ต้องก๊อปคีย์</p>
-      <ol>
-        <li><div><b>กดปุ่มข้างล่าง</b><span>ล็อกอิน Resend ก่อนถ้าถูกถาม</span></div></li>
-        <li><div><b>กดอนุญาต (Allow)</b><span>แล้วจะกลับมาหน้านี้เอง</span></div></li>
-      </ol>
-      <a class="button" id="allow" href="${path}/resend">เชื่อม Resend</a>
-      <p class="note" role="status" aria-live="polite"></p>
-      <details>
-        <summary>กดแล้วไม่ได้ผล วางคีย์เอง</summary>
-        <form data-send="resend-key" autocomplete="off">
-          <label for="key">สร้างคีย์แบบ Sending access ที่ <a href="https://resend.com/api-keys" target="_blank" rel="noopener noreferrer">หน้า API Keys ของ Resend</a> แล้ววางที่นี่</label>
-          <input id="key" name="pasted" type="password" spellcheck="false" autocomplete="off" placeholder="re_…" required>
-          <button type="submit">เชื่อม</button>
-        </form>
-      </details>
-    </section>
-    <aside class="see resend">
-      <p>ในหน้า Resend กดปุ่มอนุญาต</p>
-      <div class="win" aria-hidden="true">
-        <div class="bar"><i></i><i></i><i></i></div>
-        <div class="row"><div><b>${shop}</b>ขอสิทธิ์ใช้บัญชี Resend</div></div>
-        <div class="row"><div></div><em>Allow</em></div>
-      </div>
-      <small>ภาพตัวอย่าง หน้าจริงอาจต่างเล็กน้อย<br>สิทธิ์นี้ใช้ไม่กี่วินาทีเพื่อสร้างคีย์ที่ส่งอีเมลได้อย่างเดียว แล้วระบบคืนสิทธิ์ให้เอง</small>
-    </aside>
-  </div>
+  ${views.join('\n  ')}
 
   <div class="view one" data-view="work" hidden>
     <section class="act">
       ${badge}
-      <h1 tabindex="-1">กำลังขึ้นเว็บให้</h1>
+      <h1 tabindex="-1">${need.stripe ? 'กำลังเชื่อม Stripe ให้' : place === STAGING ? 'กำลังขึ้นเว็บให้' : 'กำลังเปิดร้านจริงให้'}</h1>
       <p>ไม่ต้องกดอะไรแล้ว เปิดหน้านี้ไว้ หรือกลับไปรอที่ Claude</p>
-      <ul id="tasks">${TASKS.map(([id, label]) => `<li data-task="${id}"><i aria-hidden="true"></i><span>${label}</span></li>`).join('')}</ul>
+      <ul id="tasks">${TASKS.filter(([id]) => tasks.includes(id))
+        .map(
+          ([id, label]) =>
+            `<li data-task="${id}"><i aria-hidden="true"></i><span>${label}</span></li>`,
+        )
+        .join('')}</ul>
       <p class="note" role="status" aria-live="polite"></p>
     </section>
   </div>
@@ -235,9 +312,10 @@ function html({ path, shopName, address, tokenUrl }) {
   <div class="view one" data-view="done" hidden>
     <section class="act">
       <div class="tick" aria-hidden="true"><svg width="44" height="44" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
-      <h1 tabindex="-1">${shop} ขึ้นเว็บแล้ว</h1>
+      <h1 tabindex="-1">${shop} <span class="keep">${need.stripe ? 'รับเงินจริงได้แล้ว' : place === STAGING ? 'ขึ้นเว็บแล้ว' : 'เปิดบนโดเมนจริงแล้ว'}</span></h1>
       <p><a href="${site}" target="_blank" rel="noopener noreferrer">${site}</a></p>
       <div class="card" id="inbox"><b>เหลืออย่างเดียว: ตั้งรหัสผ่านเจ้าของร้าน</b><span>เปิดอีเมลที่ <strong id="email"></strong> กดลิงก์ในนั้น แล้วตั้งรหัสผ่านเอง ไม่เจอให้ดูใน Spam</span></div>
+      ${need.stripe ? '<div class="card"><b>ต่อไป: ลองจ่ายจริง ฿20</b><span>จ่ายด้วยบัตรของตัวเอง เช็กว่าเข้าเรียนได้ แล้วคืนเงินเต็มจำนวนใน Stripe ให้ Claude พาทำทีละขั้น</span></div>' : ''}
       <p class="last">ปิดหน้านี้แล้วกลับไปที่ Claude ได้เลย</p>
     </section>
   </div>
@@ -315,26 +393,30 @@ function html({ path, shopName, address, tokenUrl }) {
     box.addEventListener('paste', () => setTimeout(() => { if (box.value.trim()) send(form); }, 0));
     form.addEventListener('submit', (event) => { event.preventDefault(); send(form); });
   }
-  // Once the token page is open, pasting is the next thing to press.
-  const opener = document.getElementById('open-token');
-  const paste = document.getElementById('paste');
-  opener.addEventListener('click', () => { opener.classList.add('quiet'); paste.classList.remove('quiet'); });
-  paste.addEventListener('click', async () => {
-    const form = document.forms[0];
-    let text = '';
-    try {
-      text = await navigator.clipboard.readText();
-    } catch {
-      say('เบราว์เซอร์ไม่ให้อ่านคลิปบอร์ด คลิกช่องข้างล่างแล้วกด Ctrl+V (Mac: ⌘V) แทน', 'error');
-      form.closest('details').open = true;
-      form.elements.pasted.focus();
-      return;
-    }
-    if (!text.trim()) return say('ยังไม่ได้ก๊อปโทเค็น กด Copy ในหน้า Cloudflare ก่อน', 'error');
-    form.elements.pasted.value = text.trim();
-    send(form);
-  });
-  document.getElementById('allow').addEventListener('click', () => say('กำลังเปิดหน้า Resend…'));
+  // Once the other page is open, pasting is the next thing to press.
+  for (const paste of document.querySelectorAll('[data-paste]')) {
+    const view = paste.closest('[data-view]');
+    const opener = view.querySelector('[data-open]');
+    const form = view.querySelector('form');
+    const { what, from } = form.dataset;
+    opener.addEventListener('click', () => { opener.classList.add('quiet'); paste.classList.remove('quiet'); });
+    paste.addEventListener('click', async () => {
+      let text = '';
+      try {
+        text = await navigator.clipboard.readText();
+      } catch {
+        say('เบราว์เซอร์ไม่ให้อ่านคลิปบอร์ด คลิกช่องข้างล่างแล้วกด Ctrl+V (Mac: ⌘V) แทน', 'error');
+        form.closest('details').open = true;
+        form.elements.pasted.focus();
+        return;
+      }
+      if (!text.trim()) return say('ยังไม่ได้ก๊อป' + what + ' กด Copy ในหน้า ' + from + ' ก่อน', 'error');
+      form.elements.pasted.value = text.trim();
+      send(form);
+    });
+  }
+  const allow = document.getElementById('allow');
+  if (allow) allow.addEventListener('click', () => say('กำลังเปิดหน้า Resend…'));
   poll();
 </script>
 </body>
@@ -356,20 +438,25 @@ async function readValue(request) {
 
 /**
  * Serve the page and wait for the owner. `connected` resolves once everything in `need` is done.
+ * `sender` is the email domain the real shop sets up by itself, `tasks` the list shown after that.
  */
 export async function servePage({
   shopName,
   address,
   tokenUrl,
   need,
+  place = STAGING,
+  sender = '',
+  tasks = SITE_TASKS,
   onCloudflareToken,
   onResendKey,
+  onStripeKey,
   startResend,
   finishResend,
   lifetime = PAGE_LIFETIME_MS,
 }) {
   const path = `/${randomBytes(24).toString('hex')}`;
-  const steps = ['r2', 'resend'].filter((step) => need[step]);
+  const steps = ['r2', 'resend', 'stripe'].filter((step) => need[step]);
   const total = steps.length;
   const state = { view: steps[0] ?? 'work', tasks: {}, message: '', email: '', ended: false };
   let signIn = null;
@@ -433,7 +520,11 @@ export async function servePage({
 
     if (request.method === 'GET') {
       if (url.pathname === path)
-        return send(200, 'text/html; charset=utf-8', html({ path, shopName, address, tokenUrl }));
+        return send(
+          200,
+          'text/html; charset=utf-8',
+          html({ path, shopName, address, tokenUrl, place, sender, need, tasks }),
+        );
       if (url.pathname === `${path}/state`) {
         if (state.ended) response.on('finish', seenEnd);
         return json(publicState());
@@ -465,12 +556,16 @@ export async function servePage({
       return send(404, 'text/plain', '');
     }
 
-    const step = { [`${path}/r2`]: 'r2', [`${path}/resend-key`]: 'resend' }[url.pathname];
+    const step = {
+      [`${path}/r2`]: 'r2',
+      [`${path}/resend-key`]: 'resend',
+      [`${path}/stripe`]: 'stripe',
+    }[url.pathname];
     if (request.method !== 'POST' || !step) return send(404, 'text/plain', '');
     if (request.headers.origin !== origin) return send(403, 'text/plain', '');
     const result = await connect(step, async () => {
       const value = await readValue(request);
-      await (step === 'r2' ? onCloudflareToken(value) : onResendKey(value));
+      await { r2: onCloudflareToken, resend: onResendKey, stripe: onStripeKey }[step](value);
     });
     json(result.ok ? { ok: true, state: publicState() } : result);
   });
