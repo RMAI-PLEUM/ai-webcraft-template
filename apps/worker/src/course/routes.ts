@@ -28,6 +28,7 @@ import {
   updateLesson,
   updateModule,
 } from './repository';
+import { recordIdSchema } from '../ids';
 
 const courseBody = z.object({
   description: z.string().trim().max(20_000).default(''),
@@ -54,7 +55,7 @@ const lessonBody = z.object({
   videoMediaId: z.null().default(null),
 });
 const lessonUpdateBody = lessonBody.omit({ videoMediaId: true });
-const reorderBody = z.object({ ids: z.array(z.uuid()).min(1).max(500) });
+const reorderBody = z.object({ ids: z.array(recordIdSchema).min(1).max(500) });
 const publishBody = z.object({
   reason: z.string().trim().min(10).max(500),
   typedConfirmation: z.literal('PUBLISH COURSE'),

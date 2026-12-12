@@ -112,6 +112,26 @@ export function upsertDevVars(text, values) {
   return next.join(eol);
 }
 
+/**
+ * The shop name the owner chose, from APP_NAME of the test site in apps/worker/wrangler.jsonc.
+ * Returns '' while it is still the template's placeholder. shop.config.json is not used: until the
+ * owner brands the shop, the name there is the template's sample name.
+ *
+ * @param {string} wranglerText
+ */
+export function ownShopName(wranglerText) {
+  const match = /"staging"\s*:\s*\{[\s\S]*?"APP_NAME"\s*:\s*("(?:[^"\\\n]|\\.)*")/.exec(
+    wranglerText,
+  );
+  if (!match) return '';
+  try {
+    const name = JSON.parse(match[1]).trim();
+    return name.includes('REPLACE_') ? '' : name;
+  } catch {
+    return '';
+  }
+}
+
 /** Both test keys the worker needs before it sends buyers to Stripe (see stripeConfigured). */
 export function stripeTestReady(text) {
   return (

@@ -179,7 +179,7 @@ pnpm run ci   # ตรวจตามลำดับ: format, lint, typecheck, t
    - ตั้ง CORS ตามไฟล์ใน `infra/r2-cors/` โดยเปลี่ยน `REPLACE_WITH_...` เป็นที่อยู่เว็บของคุณ
 3. **Turnstile:** สร้าง widget แล้วใส่ Site Key ใน `TURNSTILE_SITE_KEY` ส่วน Secret Key ใส่เป็น secret
 4. **แก้ทุกค่า `REPLACE_WITH_...`** ในส่วน `staging` ของ [`apps/worker/wrangler.jsonc`](apps/worker/wrangler.jsonc)
-   - ชื่อร้าน
+   - ชื่อร้าน (`APP_NAME`) และเปลี่ยน `name` ของส่วน `staging` เป็นชื่อร้านภาษาอังกฤษ เช่น `mali-cake` ที่อยู่เว็บทดสอบจะเป็น `https://mali-cake.<ชื่อบัญชี>.workers.dev` (ใช้ได้แค่ a-z, 0-9 และ `-`)
    - `MAIL_FROM`
    - `PUBLIC_APP_URL`
    - `R2_ACCOUNT_ID`

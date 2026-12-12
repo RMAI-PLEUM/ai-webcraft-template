@@ -84,6 +84,18 @@ describe('LMS Next editor: real draft data, legacy compatibility and atomic writ
     ];
     expect(editorInputSchema.safeParse(invalid).success).toBe(false);
   });
+  it('accepts the short IDs of the sample courses', () => {
+    const value = input();
+    value.course.id = 'c-voice';
+    for (const [m, module] of value.course.modules.entries()) {
+      module.id = `c-voice-m${m + 1}`;
+      for (const [l, lesson] of module.lessons.entries()) {
+        lesson.id = `c-voice-l${m + 1}${l + 1}`;
+        lesson.moduleId = module.id;
+      }
+    }
+    expect(editorInputSchema.safeParse(value).success).toBe(true);
+  });
   it('creates once on save, preserves IDs, and rejects a replayed new-course request', async () => {
     const f = fixture(),
       value = input();

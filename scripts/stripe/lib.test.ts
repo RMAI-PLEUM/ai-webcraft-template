@@ -8,6 +8,7 @@ import {
   classifyKey,
   isWebhookSecret,
   maskSecrets,
+  ownShopName,
   readDevVar,
   stripeCliCandidates,
   stripeTestReady,
@@ -144,6 +145,33 @@ describe('output and settings', () => {
     );
     expect(rootPackage.scripts.dev).toContain('node scripts/stripe/listen.mjs');
     expect(rootPackage.scripts['stripe:connect']).toBe('node scripts/stripe/connect.mjs');
+  });
+});
+
+describe('the shop name on the connect page', () => {
+  const template = readFileSync(
+    new URL('../../apps/worker/wrangler.jsonc', import.meta.url),
+    'utf8',
+  );
+  const named = (name: string) =>
+    `{ "env": { "local": { "vars": { "APP_NAME": "Local" } }, "staging": { "vars": { "APP_NAME": ${JSON.stringify(name)} } } } }`;
+
+  it('reads the name the owner gave the test site', () => {
+    expect(ownShopName(named('Mali Cake'))).toBe('Mali Cake');
+    expect(ownShopName(named('Mali "Home" Cake'))).toBe('Mali "Home" Cake');
+  });
+
+  it('shows no name, rather than a sample one, until the owner gives it', () => {
+    expect(ownShopName(named('REPLACE_WITH_SHOP_NAME'))).toBe('');
+    expect(ownShopName('not a config')).toBe('');
+  });
+
+  it('finds the name in the real worker config', () => {
+    const staging = template.indexOf('"staging": {');
+    const ownConfig =
+      template.slice(0, staging) +
+      template.slice(staging).replace(/"APP_NAME": "[^"]*"/, '"APP_NAME": "Mali Cake"');
+    expect(ownShopName(ownConfig)).toBe('Mali Cake');
   });
 });
 

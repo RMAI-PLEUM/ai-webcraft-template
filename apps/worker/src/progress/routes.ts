@@ -14,10 +14,11 @@ import {
   courseProgressSummary,
   startLessonProgress,
 } from './repository';
+import { recordIdSchema } from '../ids';
 
 const checkpointBody = z.object({
   ended: z.boolean().default(false),
-  mediaVersionId: z.uuid(),
+  mediaVersionId: recordIdSchema,
   playbackSessionId: z.uuid(),
   positionSeconds: z.number().finite().nonnegative(),
   sequence: z.number().int().positive(),

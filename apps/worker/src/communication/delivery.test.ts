@@ -397,11 +397,14 @@ describe('communication delivery policy', () => {
   });
 
   it.each([
-    ['ACCOUNT_ACTIVATION', 'ตั้งรหัสผ่านและเข้าเรียน'],
-    ['COURSE_UNLOCKED', 'เข้าเรียนได้เลย'],
+    ['ACCOUNT_ACTIVATION', 'ตั้งรหัสผ่านและเข้าเรียน', courseId],
+    ['COURSE_UNLOCKED', 'เข้าเรียนได้เลย', courseId],
+    // The sample courses have short IDs.
+    ['ACCOUNT_ACTIVATION', 'ตั้งรหัสผ่านและเข้าเรียน', 'c-voice'],
+    ['COURSE_UNLOCKED', 'เข้าเรียนได้เลย', 'c-voice'],
   ] as const)(
-    'renders the selected course in an accessible responsive %s email with button and fallback link',
-    async (kind, action) => {
+    'renders the selected course in an accessible responsive %s email with button and fallback link (%#)',
+    async (kind, action, selectedCourseId) => {
       const f = await fixture(kind);
       const courseTitle = 'คอร์สตัวอย่าง <Basics>';
       const payload =
@@ -409,12 +412,12 @@ describe('communication delivery policy', () => {
           ? JSON.stringify({
               version: 2,
               url: `${productionEnv.PUBLIC_APP_URL}/activate?token=${token}`,
-              courses: [{ id: courseId, title: courseTitle }],
+              courses: [{ id: selectedCourseId, title: courseTitle }],
             })
           : JSON.stringify({
               version: 2,
-              courseIds: [courseId],
-              courses: [{ id: courseId, title: courseTitle }],
+              courseIds: [selectedCourseId],
+              courses: [{ id: selectedCourseId, title: courseTitle }],
             });
       f.sqlite
         .prepare('UPDATE communication_job SET payload_ciphertext=?')
