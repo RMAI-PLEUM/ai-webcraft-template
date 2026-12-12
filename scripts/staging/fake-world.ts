@@ -96,6 +96,16 @@ export function fakeWorld(
     mail: '' as string,
     mailTo: '',
     bootstrapWorks: true,
+    /** A shop made before /api/setup/owner existed: only its schedule creates the owner. */
+    olderShop: false,
+    /** The one-time owner settings on the site, and since when. */
+    ownerSettings: null as null | {
+      email: string;
+      approvalId: string;
+      since: number;
+      used?: boolean;
+    },
+    ownerRequests: 0,
     endpoints: [] as {
       id: string;
       url: string;
@@ -120,6 +130,19 @@ export function fakeWorld(
   const cf = (result: unknown) => reply(200, { success: true, errors: [], result });
   const cfError = (status: number, code = 0) =>
     reply(status, { success: false, errors: [{ code, message: 'no' }], result: null });
+
+  /** What the Worker does with the one-time owner settings, at once or on its schedule. */
+  function createOwner(mail: 'PENDING' | 'SENT') {
+    const settings = world.ownerSettings!;
+    const { email } = settings;
+    // It refuses when another account is there already.
+    if (!world.bootstrapWorks || settings.used) return;
+    if (world.owner?.email && world.owner.email !== email) return;
+    settings.used = true;
+    world.owner = { role: 'super_admin', status: 'PENDING_ACTIVATION', email };
+    world.mailTo = email;
+    world.mail = mail;
+  }
 
   function cloudflareApi(call: Call, authorization: string) {
     const path = call.url.pathname.replace('/client/v4/', '');
@@ -173,6 +196,10 @@ export function fakeWorld(
       if (body.sql === CHANGE_OWNER_EMAIL) {
         if (waiting && world.owner!.email === body.params[1]) world.owner!.email = body.params[0];
         return cf([{ results: [] }]);
+      }
+      if (body.sql.includes('communication_job')) {
+        const settings = world.ownerSettings;
+        if (settings && world.clock - settings.since >= 5 * 60_000) createOwner('PENDING');
       }
       const rows = body.sql.includes('communication_job')
         ? world.mail
@@ -352,6 +379,14 @@ export function fakeWorld(
       return reply(200, {});
     if (call.url.href === `${address}/health/ready`)
       return reply((world.closedFor -= 1) < 0 ? 200 : 503, {});
+    if (call.url.href === `${address}/api/setup/owner`) {
+      world.ownerRequests += 1;
+      if (world.closedFor >= 0) throw new Error('This computer cannot reach the address yet');
+      const { approvalId } = JSON.parse(String(init.body));
+      if (world.olderShop || approvalId !== world.ownerSettings?.approvalId) return reply(404, {});
+      createOwner('SENT');
+      return reply(200, { sent: true });
+    }
     if (call.url.href === `${address}/api/integrations/stripe/webhook`)
       return reply(world.secrets?.STRIPE_SECRET_KEY ? 401 : 404, {});
     throw new Error(`Unexpected call to ${host}`);
@@ -388,15 +423,16 @@ export function fakeWorld(
         world.secrets ??= {};
         const route = /^ *"routes": \[\{ "pattern": "([^"]+)"/m.exec(world.config);
         if (args[2] === 'production' && route) world.domains.set(route[1]!, worker);
-        if (args.includes('--var') && world.bootstrapWorks) {
-          const email = args.find((arg) => arg.startsWith('OWNER_BOOTSTRAP_EMAIL:'))!.slice(22);
-          // The Worker refuses when another account is there already.
-          if (!world.owner?.email || world.owner.email === email) {
-            world.owner = { role: 'super_admin', status: 'PENDING_ACTIVATION', email };
-            world.mailTo = email;
-            world.mail = 'PENDING';
-          }
-        } else if (world.mail === 'PENDING') world.mail = 'SENT';
+        const setting = (name: string) =>
+          args.find((arg) => arg.startsWith(`${name}:`))?.slice(name.length + 1) ?? '';
+        world.ownerSettings = args.includes('--var')
+          ? {
+              email: setting('OWNER_BOOTSTRAP_EMAIL'),
+              approvalId: setting('OWNER_BOOTSTRAP_APPROVAL_ID'),
+              since: world.clock,
+            }
+          : null;
+        if (!world.ownerSettings && world.mail === 'PENDING') world.mail = 'SENT';
       }
       return ok();
     },

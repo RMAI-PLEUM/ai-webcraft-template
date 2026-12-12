@@ -40,6 +40,20 @@ async function run(cron = '15 */6 * * *', env = { DB: {} } as Bindings) {
 }
 
 describe('scheduled work isolation and safe failure evidence', () => {
+  it('sends email after the owner account exists, in the same tick', async () => {
+    const order: string[] = [];
+    jobs.ownerBootstrap.mockImplementation(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      order.push('owner');
+    });
+    jobs.delivery.mockImplementation(async () => {
+      order.push('delivery');
+      return { accepted: 1, failed: 0 };
+    });
+    await run('*/5 * * * *');
+    expect(order).toEqual(['owner', 'delivery']);
+  });
+
   it('runs cleanup only on its six-hour schedule without misleading zero cleanup logs', async () => {
     await run('*/5 * * * *');
     expect(jobs.cleanup).not.toHaveBeenCalled();

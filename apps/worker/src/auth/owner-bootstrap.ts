@@ -6,8 +6,9 @@ import { normalizeEmail } from './policy';
 
 // One-time creation of the shop owner (super_admin) in a fresh staging or production database.
 // Set OWNER_BOOTSTRAP_EMAIL, OWNER_BOOTSTRAP_APPROVAL_ID (any 16+ char id) and
-// OWNER_BOOTSTRAP_EXPIRES_AT (an ISO time less than one hour ahead), deploy, and wait for the
-// next cron tick: the owner gets an activation email and sets their own password.
+// OWNER_BOOTSTRAP_EXPIRES_AT (an ISO time less than one hour ahead) and deploy. The setup command
+// then asks /api/setup/owner to do it at once (owner-routes.ts); without that, the next cron tick
+// does. The owner gets an activation email and sets their own password.
 // It never promotes an existing account and refuses to run once another user exists.
 export function ownerBootstrapScope(env: Partial<Bindings>, now = Date.now()) {
   const email = normalizeEmail(env.OWNER_BOOTSTRAP_EMAIL ?? '');

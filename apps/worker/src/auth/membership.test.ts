@@ -254,7 +254,7 @@ describe('membership boundary (local database and mocked network only)', () => {
     const mails: { to: string[]; subject: string; text: string; html: string }[] = [];
     const keys: (string | null)[] = [];
     const result = await deliverCommunications(f.env, {
-      freeRegistrationKey: job.logical_key,
+      activationKey: job.logical_key,
       fetcher: async (_url, init) => {
         mails.push(JSON.parse(String(init?.body)));
         keys.push(new Headers(init?.headers).get('Idempotency-Key'));

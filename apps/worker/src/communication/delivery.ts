@@ -442,7 +442,8 @@ export async function deliverCommunications(
     leaseOwner?: string;
     purchaseId?: string;
     passwordResetJobId?: string;
-    freeRegistrationKey?: string;
+    /** The logical key of one activation email. */
+    activationKey?: string;
   } = {},
 ) {
   const mail = mailConfiguration(env);
@@ -479,9 +480,9 @@ export async function deliverCommunications(
     candidatePolicy = `(${candidatePolicy}) AND kind='PASSWORD_RESET' AND id=?`;
     candidateBindings.push(input.passwordResetJobId);
   }
-  if (input.freeRegistrationKey !== undefined) {
+  if (input.activationKey !== undefined) {
     candidatePolicy = `(${candidatePolicy}) AND kind='ACCOUNT_ACTIVATION' AND logical_key=?`;
-    candidateBindings.push(input.freeRegistrationKey);
+    candidateBindings.push(input.activationKey);
   }
   // Completed provisioning can also originate from synthetic fixtures. Apply the
   // same exclusion to scheduled, test-recipient and immediate staging sends.

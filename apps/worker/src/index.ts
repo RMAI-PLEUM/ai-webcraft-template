@@ -43,18 +43,18 @@ export default {
     return demoMode(env) ? withDemoHeaders(response) : response;
   },
   scheduled(_controller, env, context) {
+    // Delivery waits for the owner account, so its email leaves in this tick, not the next one.
     context.waitUntil(
-      bootstrapOwner(env).catch(() => {
-        console.error(
-          JSON.stringify({
-            event: 'owner_bootstrap.failed',
-            code: 'BOOTSTRAP_REQUIRES_REVIEW',
-          }),
-        );
-      }),
-    );
-    context.waitUntil(
-      deliverCommunications(env)
+      bootstrapOwner(env)
+        .catch(() => {
+          console.error(
+            JSON.stringify({
+              event: 'owner_bootstrap.failed',
+              code: 'BOOTSTRAP_REQUIRES_REVIEW',
+            }),
+          );
+        })
+        .then(() => deliverCommunications(env))
         .then((counts) => {
           console.log(
             JSON.stringify({ event: 'communication.provider_acceptance.completed', ...counts }),

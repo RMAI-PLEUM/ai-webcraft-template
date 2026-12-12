@@ -713,7 +713,7 @@ export function registerAuthRoutes(app: Hono<AppEnvironment>) {
       for (const freeRegistrationKey of freeRegistrationKeys) {
         try {
           context.executionCtx.waitUntil(
-            deliverCommunications(context.env, { freeRegistrationKey })
+            deliverCommunications(context.env, { activationKey: freeRegistrationKey })
               .then((counts) => {
                 context.get('logger').info('auth.registration_mail.immediate_completed', counts);
               })

@@ -375,6 +375,19 @@ export async function connectStorage(context, { fetch, log, project }, raw) {
 }
 
 /**
+ * Ask the site to create the owner and send the email now. Without an answer (an older shop, or an
+ * address that has not reached this computer) the site's own schedule does it within 15 minutes.
+ */
+async function askForOwner({ fetch }, address, approvalId) {
+  await fetch(`${address}/api/setup/owner`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ approvalId }),
+    signal: AbortSignal.timeout(30_000),
+  }).catch(() => undefined);
+}
+
+/**
  * Tables, build, deploy, the owner's email, and a clean deploy at the end. `beforeDeploy` runs
  * right before the site goes online. A new domain can take a while to reach this computer, so the
  * real shop (`slowAddress`) sends the owner's email first and looks at the address again after.
@@ -455,11 +468,12 @@ export async function putOnline(
       return owner;
     }
     task('owner', 'doing');
-    log('· รอ Cloudflare สร้างบัญชีเจ้าของร้านและส่งอีเมล (ปกติ 5–15 นาที ไม่ต้องทำอะไร)');
+    log('· กำลังสร้างบัญชีเจ้าของร้านและส่งอีเมล (ร้านรุ่นก่อนใช้เวลา 5–15 นาที ไม่ต้องทำอะไร)');
     const until = now() + OWNER_WAIT_MS;
     let status = '';
-    while (now() < until && status !== 'SENT') {
-      await wait(10_000);
+    for (let first = true; now() < until && status !== 'SENT'; first = false) {
+      if (!first) await wait(10_000);
+      if (!clean) await askForOwner(deps, address, approval);
       const result = await api('POST', `/d1/database/${config.database_id}/query`, {
         sql: 'SELECT status FROM communication_job WHERE logical_key = ?',
         params: [`first-owner:${approval}:communication`],
