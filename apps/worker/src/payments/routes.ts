@@ -1,5 +1,5 @@
 import type { Context, Hono } from 'hono';
-import { fromMinorUnits, shop, toMinorUnits } from '@lms/shop';
+import { activeTheme, checkoutBrand, fromMinorUnits, shop, toMinorUnits } from '@lms/shop';
 
 import { createAuth } from '../auth/better-auth';
 import { enforceRateLimit } from '../auth/security';
@@ -13,7 +13,7 @@ import {
 import { accountGateway } from '../provisioning/routes';
 import type { AppEnvironment, Bindings } from '../types';
 import { demoCheckoutEnabled, demoCheckoutUrl, registerDemoCheckoutRoutes } from './demo-checkout';
-import { createStripeCheckout, verifyStripeSignature } from './stripe';
+import { createStripeCheckout, publicImageUrl, verifyStripeSignature } from './stripe';
 
 const MAX_WEBHOOK_BYTES = 256 * 1024;
 
@@ -46,13 +46,20 @@ export function stripeConfigured(env: Bindings): boolean {
   );
 }
 
-export type SellableCourse = { id: string; slug: string; title: string; price: number };
+export type SellableCourse = {
+  id: string;
+  slug: string;
+  title: string;
+  price: number;
+  /** The cover uploaded in the course editor, when there is one. */
+  thumbnailMediaId: string | null;
+};
 
 /** Published, listed, not "coming soon" and priced above zero. */
 export async function sellableCourse(db: D1Database, slug: string): Promise<SellableCourse | null> {
   const row = await db
     .prepare(
-      `SELECT c.id, c.slug, cp.title, s.price
+      `SELECT c.id, c.slug, cp.title, s.price, cp.thumbnail_media_id AS thumbnailMediaId
        FROM course c JOIN course_publication cp ON cp.id = c.published_publication_id
        JOIN course_storefront s ON s.course_id = c.id
        WHERE c.slug = ? AND c.status = 'PUBLISHED' AND cp.visibility = 'LISTED'
@@ -231,9 +238,17 @@ export function registerPaymentRoutes(app: Hono<AppEnvironment>): void {
     const config = context.get('config');
     const page = new URL(`/courses/${encodeURIComponent(course.slug)}`, config.publicAppUrl);
     const customerEmail = await signedInEmail(context);
+    const brand = checkoutBrand(shop, activeTheme());
+    const cover =
+      shop.courses[course.slug]?.cover ??
+      (course.thumbnailMediaId
+        ? `/api/public/courses/${encodeURIComponent(course.slug)}/cover`
+        : undefined);
+    const icon = publicImageUrl(brand.iconPath, config.publicAppUrl);
+    const product = publicImageUrl(cover, config.publicAppUrl);
     let url: string;
     try {
-      url = await createStripeCheckout({
+      const order = {
         secretKey: context.env.STRIPE_SECRET_KEY!,
         unitAmount: toMinorUnits(course.price, shop.currency),
         currency: shop.currency,
@@ -249,7 +264,12 @@ export function registerPaymentRoutes(app: Hono<AppEnvironment>): void {
           lms_namespace: context.env.RESOURCE_NAMESPACE,
           price: String(course.price),
         },
-      });
+        brand,
+        images: { ...(icon ? { icon } : {}), ...(product ? { product } : {}) },
+      };
+      url = await createStripeCheckout(order, (reason) =>
+        context.get('logger').warn('payment.checkout_look_refused', { reason }),
+      );
     } catch (cause) {
       context.get('logger').error('payment.checkout_failed', {
         reason: cause instanceof Error ? cause.message : 'unknown',
