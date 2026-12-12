@@ -1,0 +1,163 @@
+{
+  "shopName": "ทำเป็น",
+  "shortName": "ทำเป็น",
+  "tagline": "เรียนทักษะที่ใช้หาเงินได้จริง จากคนที่ทำจริง",
+  "theme": "A1",
+  "logo": {
+    "mark": "/brand/logo.svg",
+    "emailMark": "/brand/email-logo.png",
+    "appIcon192": "/app-icons/icon-192.png",
+    "appIcon512": "/app-icons/icon-512.png"
+  },
+  "colorOverrides": {},
+  "fontOverride": null,
+  "checkout": {
+    "backgroundColor": null,
+    "buttonColor": null,
+    "corners": null,
+    "font": null,
+    "message": null
+  },
+  "currency": "THB",
+  "locale": "th-TH",
+  "features": {
+    "community": true
+  },
+  "instructor": {
+    "name": "ต้น ทำเป็น",
+    "title": "ช่างภาพสินค้าและเจ้าของร้านออนไลน์",
+    "bio": "ถ่ายภาพสินค้าให้ร้านออนไลน์มากว่า 8 ปี เริ่มจากมือถือเครื่องเดียวในห้องนอน ตอนนี้สอนเจ้าของร้านให้ถ่ายรูป ทำขนม และพากย์เสียงขายของได้ด้วยตัวเอง",
+    "portrait": "/brand/instructor.webp"
+  },
+  "courses": {
+    "phone-photo": {
+      "category": "ถ่ายภาพ",
+      "level": "เริ่มต้น",
+      "outcomes": [
+        "จัดแสงธรรมชาติให้สินค้าดูแพง",
+        "จัดมุมถ่ายในบ้านด้วยของที่มีอยู่แล้ว",
+        "แต่งภาพในมือถือให้สีตรง",
+        "ได้ชุดภาพพร้อมลงร้านออนไลน์"
+      ],
+      "audience": [
+        "เจ้าของร้านออนไลน์ที่ถ่ายรูปเอง",
+        "คนที่มีแค่มือถือ ไม่อยากซื้อกล้อง",
+        "แม่ค้าที่อยากให้ภาพขายของดูมืออาชีพ"
+      ],
+      "equipment": ["มือถือที่มีกล้อง", "กระดาษขาวหรือฟิวเจอร์บอร์ด", "หน้าต่างที่มีแสงธรรมชาติ"],
+      "poster": "/sample/covers/phone-photo-portrait.webp",
+      "cover": "/sample/covers/phone-photo-landscape.webp"
+    },
+    "home-bakery": {
+      "category": "อาหาร",
+      "level": "เริ่มต้น",
+      "outcomes": [
+        "เข้าใจแป้งและยีสต์",
+        "นวดแป้งให้ขึ้นฟู",
+        "คิดต้นทุนและตั้งราคาขาย",
+        "แพ็กส่งให้ขนมปังถึงมือลูกค้าสวย"
+      ],
+      "audience": ["คนที่อยากเริ่มขายขนมจากบ้าน", "มือใหม่ที่ไม่เคยอบขนมปัง"],
+      "equipment": ["เตาอบ", "ชามผสมและตาชั่ง", "แป้งขนมปังและยีสต์"],
+      "poster": "/sample/covers/home-bakery-portrait.webp",
+      "cover": "/sample/covers/home-bakery-landscape.webp"
+    },
+    "voice-over": {
+      "category": "เสียง",
+      "level": "เริ่มต้น",
+      "outcomes": ["หายใจให้เสียงนิ่ง", "ออกเสียงชัดและฟังสบาย", "อัดเสียงด้วยมือถือให้เสียงสะอาด"],
+      "audience": ["คนทำคลิปขายของ", "คนที่อยากเริ่มรับงานพากย์"],
+      "equipment": ["มือถือหรือไมโครโฟน", "หูฟัง", "ห้องที่เงียบ"],
+      "poster": "/sample/covers/voice-over-portrait.webp",
+      "cover": "/sample/covers/voice-over-landscape.webp"
+    },
+    "home-coffee": {
+      "category": "อาหาร",
+      "level": "เริ่มต้น",
+      "outcomes": [
+        "เลือกเมล็ดและบดให้เหมาะกับดริป",
+        "ชงตามอัตราส่วนที่จำง่าย",
+        "ปรับรสให้ได้สูตรประจำตัว"
+      ],
+      "audience": ["คนที่อยากชงกาแฟเองทุกเช้า", "มือใหม่ที่เพิ่งซื้ออุปกรณ์ดริป"],
+      "equipment": ["ดริปเปอร์และกระดาษกรอง", "กาต้มน้ำคอยาว", "ตาชั่งดิจิทัล"],
+      "poster": "/sample/covers/home-coffee-portrait.webp",
+      "cover": "/sample/covers/home-coffee-landscape.webp"
+    },
+    "short-video": {
+      "category": "วิดีโอ",
+      "level": "เริ่มต้น",
+      "outcomes": [
+        "วางเรื่องสามช่วงก่อนถ่าย",
+        "ถ่ายช็อตสั้นที่ตัดต่อง่าย",
+        "ใส่ซับ เพลง และปกคลิป"
+      ],
+      "audience": ["ร้านค้าที่อยากทำคลิปขายของเอง", "ครีเอเตอร์มือใหม่"],
+      "equipment": ["มือถือ", "ขาตั้งมือถือ", "แอปตัดต่อวิดีโอ"],
+      "poster": "/sample/covers/short-video-portrait.webp",
+      "cover": "/sample/covers/short-video-landscape.webp"
+    },
+    "live-selling": {
+      "category": "ธุรกิจ",
+      "level": "กลาง",
+      "outcomes": [
+        "จัดมุมไลฟ์ให้สว่างและเห็นสินค้าชัด",
+        "วางลำดับการขายให้คนดูรอ",
+        "เปลี่ยนคอมเมนต์เป็นออร์เดอร์"
+      ],
+      "audience": ["แม่ค้าออนไลน์ที่เริ่มไลฟ์", "ร้านที่ไลฟ์แล้วแต่คนดูออกเร็ว"],
+      "equipment": ["มือถือและขาตั้ง", "ไฟวงแหวน", "สินค้าที่จะขาย"],
+      "poster": "/sample/covers/live-selling-portrait.webp",
+      "cover": "/sample/covers/live-selling-landscape.webp"
+    },
+    "social-post": {
+      "category": "ธุรกิจ",
+      "level": "เริ่มต้น",
+      "outcomes": [
+        "เลือกสามสีประจำร้าน",
+        "จัดตัวอักษรให้อ่านได้ในสองวินาที",
+        "ทำแม่แบบโพสต์โปรไว้ใช้ซ้ำ"
+      ],
+      "audience": ["เจ้าของร้านที่ทำโพสต์เอง", "คนที่ไม่เคยเรียนออกแบบ"],
+      "equipment": ["มือถือหรือคอมพิวเตอร์", "แอปออกแบบโพสต์", "ภาพสินค้าของร้าน"],
+      "poster": "/sample/covers/social-post-portrait.webp",
+      "cover": "/sample/covers/social-post-landscape.webp"
+    },
+    "soy-candle": {
+      "category": "ไลฟ์สไตล์",
+      "level": "เริ่มต้น",
+      "outcomes": [
+        "เลือกแวกซ์และไส้เทียนให้เข้าคู่",
+        "ผสมกลิ่นให้หอมนาน",
+        "เทเทียนผิวเรียบและแพ็กขาย"
+      ],
+      "audience": ["คนที่อยากทำของขวัญทำมือ", "คนที่อยากเริ่มขายเทียนหอม"],
+      "equipment": ["ซอยแวกซ์และไส้เทียน", "น้ำหอมสำหรับทำเทียน", "แก้วหรือโถแก้ว"],
+      "poster": "/sample/covers/soy-candle-portrait.webp",
+      "cover": "/sample/covers/soy-candle-landscape.webp"
+    },
+    "balcony-garden": {
+      "category": "ไลฟ์สไตล์",
+      "level": "เริ่มต้น",
+      "outcomes": [
+        "เลือกกระถางและดินที่ระบายน้ำดี",
+        "เพาะเมล็ดผักสวนครัวให้งอก",
+        "รดน้ำและใส่ปุ๋ยให้พอดี"
+      ],
+      "audience": ["คนอยู่คอนโดที่มีระเบียงเล็ก", "มือใหม่ที่อยากปลูกผักกินเอง"],
+      "equipment": ["กระถางที่มีรูระบายน้ำ", "ดินปลูกสำเร็จ", "เมล็ดผักสวนครัว"],
+      "poster": "/sample/covers/balcony-garden-portrait.webp",
+      "cover": "/sample/covers/balcony-garden-landscape.webp"
+    }
+  },
+  "email": {
+    "brandName": "ทำเป็น",
+    "footer": "หากต้องการความช่วยเหลือ ตอบกลับอีเมลนี้หรือติดต่อ support@example.com"
+  },
+  "legal": {
+    "businessName": "ทำเป็น",
+    "contactEmail": "support@example.com",
+    "address": "",
+    "lastUpdated": "2026-12-07"
+  }
+}
