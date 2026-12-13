@@ -240,6 +240,57 @@ describe('real pinned Better Auth recovery boundaries', () => {
     expect((await ask()).status).toBe(200);
     expect((await ask()).status).toBe(429);
   });
+  it.each([
+    ['/api/account/activation/resend', 'a new activation link'],
+    ['/api/auth/request-password-reset', 'a forgotten password before the first one was set'],
+  ])('emails the new link at once when %s is asked for %s', async (path) => {
+    const f = await fixture(false);
+    const tasks: Promise<unknown>[] = [];
+    const send = vi.spyOn(delivery, 'deliverCommunications').mockRejectedValue(new Error('down'));
+    const ask = (email: string) =>
+      f.request(
+        path,
+        path.startsWith('/api/auth/')
+          ? { email, redirectTo: `${f.config.publicAppUrl.origin}/reset-password` }
+          : { email, turnstileToken: 'local-turnstile-pass' },
+        'local-turnstile-pass',
+        f.config.publicAppUrl.origin,
+        { waitUntil: (task: Promise<unknown>) => tasks.push(task) } as unknown as ExecutionContext,
+      );
+    const known = await ask(f.user.email.toUpperCase());
+    expect(known.status).toBe(200);
+    await Promise.all(tasks);
+    const live = f.sqlite
+      .prepare('SELECT source_key FROM activation_token WHERE invalidated_at IS NULL')
+      .all() as { source_key: string }[];
+    expect(live).toHaveLength(1);
+    const activationKey = `${live[0]!.source_key}:communication`;
+    expect(send).toHaveBeenCalledExactlyOnceWith(f.env, { activationKey });
+    // A failed send stays queued for the cron tick.
+    const job = f.sqlite
+      .prepare('SELECT status,payload_ciphertext FROM communication_job WHERE logical_key=?')
+      .get(activationKey) as { payload_ciphertext: string; status: string };
+    expect(job.status).toBe('PENDING');
+
+    const unknown = await ask('missing@example.test');
+    expect(await unknown.json()).toEqual(await known.json());
+    expect(send).toHaveBeenCalledTimes(1);
+
+    const token = new URL(
+      await openCommunicationPayload(job.payload_ciphertext, f.env.BETTER_AUTH_SECRET),
+    ).searchParams.get('token');
+    expect((await f.request('/api/account/activation/profile', { token })).status).toBe(200);
+  });
+  it('opens the activation page for the shop owner, not only for learners', async () => {
+    const f = await fixture(false);
+    f.sqlite.prepare('UPDATE "user" SET role=\'super_admin\' WHERE id=?').run(f.user.id);
+    const page = await f.request('/api/account/activation/profile', { token: f.activation });
+    expect(page.status).toBe(200);
+    f.sqlite.prepare('UPDATE activation_token SET expires_at=?').run(new Date(0).toISOString());
+    expect(
+      (await f.request('/api/account/activation/profile', { token: f.activation })).status,
+    ).toBe(400);
+  });
   it('does not reissue activation to an active account', async () => {
     const f = await fixture();
     const tokens = f.sqlite.prepare('SELECT * FROM activation_token').all();

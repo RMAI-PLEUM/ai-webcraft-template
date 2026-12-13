@@ -257,7 +257,7 @@ export function AccountEntry({
       if (!response.ok) {
         setError(
           activation
-            ? 'เปิดใช้งานไม่ได้ ลิงก์อาจหมดอายุหรือถูกใช้แล้ว กรุณาติดต่อผู้ดูแล'
+            ? 'เปิดใช้งานไม่ได้ ลิงก์อาจหมดอายุหรือถูกใช้แล้ว กด “ลิงก์นี้ใช้ไม่ได้? ขอทางเข้าใหม่” ด้านบน'
             : 'เข้าสู่ระบบไม่ได้ โปรดตรวจอีเมลและรหัสผ่าน หากต้องยืนยันความปลอดภัยเพิ่มเติมให้ติดต่อผู้ดูแล',
         );
         return;
@@ -613,9 +613,14 @@ export function AccountEntry({
                   </div>
                 </div>
                 {profileUnavailable && (
-                  <p className="form-error" role="alert">
-                    ลิงก์นี้หมดอายุหรือใช้แล้ว กรุณาขอลิงก์เปิดใช้งานใหม่
-                  </p>
+                  <>
+                    <p className="form-error" role="alert">
+                      ลิงก์นี้หมดอายุหรือใช้แล้ว ขอลิงก์ใหม่ได้เลย อีเมลจะไปถึงใน 1–2 นาที
+                    </p>
+                    <a className="primary-button" href="/activation/request">
+                      ขอลิงก์ใหม่
+                    </a>
+                  </>
                 )}
                 <label htmlFor="profile-display-name">
                   ชื่อที่แสดงในคลาส

@@ -25,8 +25,26 @@ export interface CatalogState {
   reload: () => void;
 }
 
-/** The learner's catalog from `/api/learning/courses`, or a fixed preview for tests. */
-export function useLearnerCatalog(preview?: LearningCourseCatalogResponse): CatalogState {
+/**
+ * Whether a refused catalog means the session itself is no longer good. The shop owner is refused
+ * too (STUDENT_ROUTE_REQUIRED) while properly signed in: resetting then remounts the page, which
+ * asks again, and the page never finishes loading.
+ */
+export async function catalogRefusalEndsSession(response: Response): Promise<boolean> {
+  if (response.status === 401) return true;
+  if (response.status !== 403) return false;
+  const body = (await response.json().catch(() => null)) as { error?: { code?: string } } | null;
+  return body?.error?.code !== 'STUDENT_ROUTE_REQUIRED';
+}
+
+/**
+ * The learner's catalog from `/api/learning/courses`, or a fixed preview for tests. Pass
+ * `enabled: false` for the owner and admins: that route only answers students.
+ */
+export function useLearnerCatalog(
+  preview?: LearningCourseCatalogResponse,
+  enabled = true,
+): CatalogState {
   const [cached] = useState(() =>
     preview ? null : readNavigationCache<LearningCourseCatalogResponse>('learner-catalog'),
   );
@@ -36,14 +54,16 @@ export function useLearnerCatalog(preview?: LearningCourseCatalogResponse): Cata
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
-    if (preview) return;
+    if (preview || !enabled) return;
     const controller = new AbortController();
     const ticket = navigationGeneration();
     void fetch('/api/learning/courses', { signal: controller.signal })
       .then(async (response) => {
         if (controller.signal.aborted || ticket !== navigationGeneration()) return;
         if (!response.ok) {
-          if (response.status === 401 || response.status === 403) clearNavigationCache();
+          const sessionEnded = await catalogRefusalEndsSession(response);
+          if (controller.signal.aborted || ticket !== navigationGeneration()) return;
+          if (sessionEnded) clearNavigationCache();
           setErrorCode(response.status);
           setStatus('error');
           return;
@@ -59,7 +79,7 @@ export function useLearnerCatalog(preview?: LearningCourseCatalogResponse): Cata
         if (!controller.signal.aborted) setStatus('error');
       });
     return () => controller.abort();
-  }, [preview, reloadKey]);
+  }, [preview, enabled, reloadKey]);
 
   return { catalog, status, errorCode, reload: () => setReloadKey((key) => key + 1) };
 }

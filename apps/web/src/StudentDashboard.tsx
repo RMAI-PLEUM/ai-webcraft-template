@@ -68,7 +68,7 @@ export function StudentDashboard({
   theme = currentTheme(),
 }: StudentDashboardProps) {
   const adminRuntime = Boolean(onOpenStudio && !previewCatalog);
-  const { catalog, status, errorCode, reload } = useLearnerCatalog(previewCatalog);
+  const { catalog, status, errorCode, reload } = useLearnerCatalog(previewCatalog, !adminRuntime);
   const trees = useCourseTrees(
     adminRuntime ? [] : catalog.active,
     previewTrees ?? (previewCatalog ? {} : undefined),
