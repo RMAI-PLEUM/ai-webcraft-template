@@ -225,7 +225,7 @@ describe('shared pages', () => {
 });
 
 const teacherPost: CommunityPost = {
-  author: { id: 'teacher', displayName: 'ต้น ทำเป็น', isTeacher: true },
+  author: { id: 'teacher', displayName: 'พิม ทำเป็น', isTeacher: true },
   body: 'ยินดีต้อนรับทุกคน',
   canDelete: false,
   canPin: false,
@@ -244,7 +244,7 @@ const memberPost: CommunityPost = {
   pinned: false,
   replies: [
     {
-      author: { id: 'teacher', displayName: 'ต้น ทำเป็น', isTeacher: true },
+      author: { id: 'teacher', displayName: 'พิม ทำเป็น', isTeacher: true },
       body: 'ตอบ <b>ตัวหนา</b>',
       canDelete: false,
       createdAt: '2026-12-02T10:00:00.000Z',

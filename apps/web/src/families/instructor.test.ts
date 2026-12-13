@@ -60,7 +60,7 @@ describe('B: ตัวตนเป็นจุดเด่น family', () => {
       const html = home(code);
       expect(html, code).toContain('ดูตัวอย่างคลาส');
       expect(html, code).toContain('master-outcomes');
-      expect(html, code).toContain('ต้น ทำเป็น');
+      expect(html, code).toContain('พิม ทำเป็น');
     }
   });
 

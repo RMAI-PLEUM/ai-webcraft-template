@@ -13,6 +13,8 @@ type MailJob = {
   logical_key: string | null;
   recipient_email: string;
   recipient_user_id: string | null;
+  /** 'super_admin' for the shop owner, whose sign-up email has its own words. */
+  recipient_role?: string | null;
   payload_ciphertext: string | null;
   attempt_count: number;
   first_provider_attempt_at: string | null;
@@ -323,6 +325,29 @@ async function renderCommunicationMailBody(
         requiresActivation: true,
         staging,
       });
+    if (job.recipient_role === 'super_admin') {
+      const subject = `${prefix}ตั้งรหัสผ่านเจ้าของร้าน ${brand}`;
+      return {
+        from,
+        to: [job.recipient_email],
+        subject,
+        text: `ร้าน ${brand} พร้อมแล้ว\nตั้งรหัสผ่านเจ้าของร้านผ่านลิงก์นี้ (ภายใน 24 ชั่วโมง) แล้วเข้าหลังบ้านไปจัดการคอร์สได้เลย:\n${activation.link}${footer}`,
+        html: brandedMailHtml({
+          origin,
+          action: 'ตั้งรหัสผ่านและเข้าหลังบ้าน',
+          badge: 'บัญชีเจ้าของร้าน',
+          description:
+            'ร้านของคุณพร้อมแล้ว ตั้งรหัสผ่านเจ้าของร้าน แล้วเข้าหลังบ้านไปเพิ่มและจัดการคอร์สได้เลย',
+          fallback: 'หากปุ่มด้านบนกดไม่ได้ ให้คัดลอกลิงก์นี้แล้ววางใน Browser ภายใน 24 ชั่วโมง',
+          link: activation.link,
+          preheader: `ตั้งรหัสผ่านเจ้าของร้าน ${brand} แล้วเข้าหลังบ้านได้เลย`,
+          staging,
+          subject,
+          subtitle: 'ใช้บัญชีนี้จัดการคอร์ส นักเรียน และออร์เดอร์',
+          title: 'ตั้งรหัสผ่านเจ้าของร้าน',
+        }),
+      };
+    }
     return {
       from,
       to: [job.recipient_email],
@@ -520,7 +545,11 @@ export async function deliverCommunications(
       .bind(owner, new Date(now() + 120_000).toISOString(), candidate.id, iso(), iso())
       .run();
     if (claimed.meta.changes !== 1) continue;
-    const job = await env.DB.prepare('SELECT * FROM communication_job WHERE id=? AND lease_owner=?')
+    const job = await env.DB.prepare(
+      `SELECT communication_job.*,
+        (SELECT role FROM "user" WHERE id=communication_job.recipient_user_id) AS recipient_role
+      FROM communication_job WHERE id=? AND lease_owner=?`,
+    )
       .bind(candidate.id, owner)
       .first<MailJob>();
     if (!job) continue;

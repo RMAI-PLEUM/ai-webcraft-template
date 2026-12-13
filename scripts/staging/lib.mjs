@@ -464,3 +464,15 @@ export function parseArguments(argv, { flags, values }) {
   }
   return result;
 }
+
+/** What in shop.config.json is still the template's made-up instructor or sample pictures. */
+export function sampleLeftovers({ instructor = {}, courses = {} }) {
+  const found = [];
+  if (/^(พิม|ต้น) ทำเป็น$/.test(instructor.name?.trim() ?? ''))
+    found.push(`ชื่อ ประวัติ และรูปผู้สอน (${instructor.name.trim()} เป็นคนสมมติ)`);
+  const pictures = Object.values(courses)
+    .flatMap(({ poster, cover }) => [poster, cover])
+    .filter((path) => path?.startsWith('/sample/')).length;
+  if (pictures) found.push(`ภาพปกและโปสเตอร์ตัวอย่าง ${pictures} ภาพ`);
+  return found;
+}

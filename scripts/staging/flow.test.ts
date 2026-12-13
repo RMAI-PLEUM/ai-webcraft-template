@@ -16,6 +16,7 @@ import {
   template,
 } from './fake-world';
 import { readStaging } from './lib.mjs';
+import { runSamples } from './samples.mjs';
 import { runSetup } from './setup.mjs';
 import { runStripe } from './stripe.mjs';
 
@@ -146,6 +147,51 @@ describe('pnpm staging:setup', () => {
     expect(world).toMatchObject({ mail: 'SENT', mailTo: OWNER, ownerSettings: null });
     expect(world.clock - ONLINE).toBeGreaterThanOrEqual(5 * 60_000);
     expect(deploys(world)).toHaveLength(2);
+  });
+
+  it('fills a new shop with the samples once, and never again after the owner signed in', async () => {
+    const world = fakeWorld();
+    await setUp(world);
+    expect(world.courses).toBe(9);
+    // The owner signed in and removed the samples.
+    world.owner = { id: 'owner', role: 'super_admin', status: 'ACTIVE' };
+    world.courses = 0;
+    await setUp(world);
+    expect(world.courses).toBe(0);
+
+    const empty = fakeWorld();
+    await setUp(empty, ['--yes', ADDRESS, '--no-samples']);
+    expect(empty.courses).toBe(0);
+  });
+
+  it('still finishes when the samples cannot be added', async () => {
+    const world = fakeWorld();
+    world.uploadsWork = false;
+    await setUp(world);
+    expect(world).toMatchObject({ courses: 0, mail: 'SENT' });
+    expect(world.logs.join('\n')).toContain('pnpm staging:samples add');
+  });
+
+  it('removes the samples only for the right address, and says what stays', async () => {
+    const world = fakeWorld();
+    await setUp(world);
+    const before = world.commands.length;
+    world.logs = [];
+    await runSamples([], world.deps);
+    expect(world.logs.join('\n')).toMatch(/Photo[\s\S]*remove --yes https[\s\S]*My bread/);
+    await expect(
+      runSamples(['remove', '--yes', 'https://other.example'], world.deps),
+    ).rejects.toThrow(/ยังไม่ได้ลบอะไร/);
+    await expect(runSamples(['add'], world.deps)).rejects.toThrow(/มีคอร์สอยู่แล้ว/);
+    const executed = () =>
+      world.commands.slice(before).filter(([a, b]) => a === 'd1' && b === 'execute');
+    expect(executed()).toEqual([]);
+    await runSamples(['remove', '--yes', ADDRESS], world.deps);
+    expect(executed()).toHaveLength(1);
+    expect(executed()[0]).toEqual(expect.arrayContaining(['--remote', '--env', 'staging']));
+    await expect(runSamples(['remove', '--yes', ADDRESS], fakeWorld().deps)).rejects.toThrow(
+      /staging:setup/,
+    );
   });
 
   it('takes the owner settings off again when the email never goes out', async () => {

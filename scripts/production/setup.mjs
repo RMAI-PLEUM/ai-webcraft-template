@@ -54,6 +54,7 @@ import {
   readDomainRoutes,
   readStaging,
   recordHost,
+  sampleLeftovers,
   websiteRecords,
   wildcardRecords,
   writeDomainRoute,
@@ -302,6 +303,11 @@ export async function runProduction(argv, overrides = {}) {
   const context = await inspect(deps, PRODUCTION);
   const { config } = context;
   await readState(context, deps, readStaging(deps.project.readConfig()));
+  const samples = sampleLeftovers(deps.project.readShop());
+  if (samples.length)
+    log(
+      `! shop.config.json ยังเป็นของตัวอย่าง: ${samples.join(', ')} เปลี่ยนเป็นของร้านก่อนให้ลูกค้าเข้า`,
+    );
   if (!options.yes) return printPlan(context, log);
   const { hostname, sender, ownerEmail, ready } = context;
   if (context.owner !== 'active' && !isEmail(ownerEmail))
