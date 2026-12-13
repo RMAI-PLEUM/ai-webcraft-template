@@ -22,6 +22,8 @@ export interface CatalogState {
   status: CatalogStatus;
   /** HTTP status of a failed load (401 means signed out). */
   errorCode: number | null;
+  /** True for the shop owner and admins: signed in, but this route only answers students. */
+  shopOwner?: boolean;
   reload: () => void;
 }
 
@@ -51,6 +53,7 @@ export function useLearnerCatalog(
   const [catalog, setCatalog] = useState(preview ?? cached ?? emptyCatalog);
   const [status, setStatus] = useState<CatalogStatus>(preview || cached ? 'ready' : 'loading');
   const [errorCode, setErrorCode] = useState<number | null>(null);
+  const [shopOwner, setShopOwner] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
@@ -64,6 +67,7 @@ export function useLearnerCatalog(
           const sessionEnded = await catalogRefusalEndsSession(response);
           if (controller.signal.aborted || ticket !== navigationGeneration()) return;
           if (sessionEnded) clearNavigationCache();
+          setShopOwner(!sessionEnded && response.status === 403);
           setErrorCode(response.status);
           setStatus('error');
           return;
@@ -73,6 +77,7 @@ export function useLearnerCatalog(
         writeNavigationCache('learner-catalog', loaded, ticket);
         setCatalog(loaded);
         setErrorCode(null);
+        setShopOwner(false);
         setStatus('ready');
       })
       .catch(() => {
@@ -81,7 +86,7 @@ export function useLearnerCatalog(
     return () => controller.abort();
   }, [preview, enabled, reloadKey]);
 
-  return { catalog, status, errorCode, reload: () => setReloadKey((key) => key + 1) };
+  return { catalog, status, errorCode, shopOwner, reload: () => setReloadKey((key) => key + 1) };
 }
 
 export type CourseTrees = Record<string, LearningCourseResponse>;

@@ -97,6 +97,20 @@ describe('pnpm production:setup', () => {
     expect(world.config).toBe(ready);
   });
 
+  it("says what is still the sample shop, and nothing once it is the owner's own", async () => {
+    const world = realShop();
+    world.shop = {
+      instructor: { name: 'พิม ทำเป็น' },
+      courses: { bread: { poster: '/sample/covers/a.webp', cover: '/brand/mine.webp' } },
+    };
+    await runProduction(['--domain', DOMAIN], world.deps);
+    expect(world.logs[0]).toMatch(/พิม ทำเป็น[\s\S]*ตัวอย่าง 1 ภาพ/);
+
+    const own = realShop();
+    await runProduction(['--domain', DOMAIN], own.deps);
+    expect(own.logs.join('\n')).not.toContain('ของตัวอย่าง');
+  });
+
   it('opens the real shop from one paste and one Allow', async () => {
     const world = realShop();
     world.dns.push({ type: 'MX', name: DOMAIN, content: 'mx.mailbox.example' });

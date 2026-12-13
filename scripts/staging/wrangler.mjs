@@ -3,7 +3,7 @@
  * echoed, because `auth token` and secrets pass through here: callers print their own summary.
  */
 import { spawn } from 'node:child_process';
-import { readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -64,11 +64,43 @@ export function tail(result, lines = 12) {
 
 export const readConfig = () => readFileSync(configPath, 'utf8');
 
-export function writeConfig(text) {
-  const temporary = `${configPath}.${process.pid}.tmp`;
+/** The shop's own settings: names, texts and pictures. */
+export const readShop = () => JSON.parse(readFileSync(join(root, 'shop.config.json'), 'utf8'));
+
+/**
+ * Replace a file in one step. On Windows a running `pnpm dev` holds wrangler.jsonc for a moment
+ * each time it reloads, so a refused replace is tried again for about five seconds.
+ */
+export function replaceFile(
+  path,
+  text,
+  {
+    rename = renameSync,
+    pause = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms),
+  } = {},
+) {
+  const temporary = `${path}.${process.pid}.tmp`;
   writeFileSync(temporary, text, 'utf8');
-  renameSync(temporary, configPath);
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      rename(temporary, path);
+      return;
+    } catch (error) {
+      const busy = ['EPERM', 'EACCES', 'EBUSY'].includes(error.code);
+      if (busy && attempt < 20) {
+        pause(250);
+        continue;
+      }
+      rmSync(temporary, { force: true });
+      if (!busy) throw error;
+      throw new SetupError(
+        'บันทึก wrangler.jsonc ไม่ได้ เพราะมีโปรแกรมอื่นเปิดไฟล์นี้อยู่ ปิดร้านในเครื่อง (กด Ctrl+C ที่หน้าต่าง pnpm dev) แล้วรันคำสั่งเดิม',
+      );
+    }
+  }
 }
+
+export const writeConfig = (text) => replaceFile(configPath, text);
 
 export const readCors = (environment = 'staging') =>
   JSON.parse(readFileSync(join(root, 'infra', 'r2-cors', `${environment}-media.json`), 'utf8'));

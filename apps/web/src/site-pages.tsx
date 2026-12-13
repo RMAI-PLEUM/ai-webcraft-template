@@ -52,9 +52,17 @@ function PageHead({
   );
 }
 
-function CatalogNotice({ state }: { state: CatalogState }) {
+export function CatalogNotice({ state }: { state: CatalogState }) {
   if (state.status === 'loading') return <p role="status">กำลังโหลดคอร์ส…</p>;
   if (state.status !== 'error') return null;
+  if (state.shopOwner)
+    return (
+      <div className="kit-notice" role="status">
+        <p>คุณเข้าสู่ระบบเป็นเจ้าของร้าน หน้านี้เป็นของนักเรียน</p>
+        <a href="/classroom">จัดการคอร์ส</a>
+        <a href="/admin/next?view=student">ดูมุมนักเรียน</a>
+      </div>
+    );
   return (
     <div className="kit-notice is-error" role="alert">
       <p>

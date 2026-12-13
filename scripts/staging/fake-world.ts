@@ -92,7 +92,20 @@ export function fakeWorld(
     refreshed: 0,
     chargesEnabled: true,
     promptPay: 'on',
-    owner: null as null | { role: string; status: string; email?: string },
+    owner: null as null | { id?: string; role: string; status: string; email?: string },
+    /** Courses in the shop, and whether the samples can be uploaded. */
+    courses: 0,
+    uploadsWork: true,
+    /** What the sample shop command finds there. */
+    samples: [
+      { id: 'c-photo', title: 'Photo', status: 'PUBLISHED', changed: 0, used: 0 },
+      { id: 'c-bread', title: 'My bread', status: 'PUBLISHED', changed: 1, used: 0 },
+    ],
+    /** shop.config.json, as far as the setup looks at it. */
+    shop: {
+      instructor: { name: 'Mali' },
+      courses: {} as Record<string, { poster?: string; cover?: string }>,
+    },
     mail: '' as string,
     mailTo: '',
     bootstrapWorks: true,
@@ -139,7 +152,7 @@ export function fakeWorld(
     if (!world.bootstrapWorks || settings.used) return;
     if (world.owner?.email && world.owner.email !== email) return;
     settings.used = true;
-    world.owner = { role: 'super_admin', status: 'PENDING_ACTIVATION', email };
+    world.owner = { id: 'owner', role: 'super_admin', status: 'PENDING_ACTIVATION', email };
     world.mailTo = email;
     world.mail = mail;
   }
@@ -197,6 +210,10 @@ export function fakeWorld(
         if (waiting && world.owner!.email === body.params[1]) world.owner!.email = body.params[0];
         return cf([{ results: [] }]);
       }
+      if (body.sql.includes('FROM media m')) return cf([{ results: [] }]);
+      if (body.sql.includes('FROM course c'))
+        return cf([{ results: world.courses ? world.samples : [] }]);
+      if (body.sql.includes('FROM course')) return cf([{ results: [{ total: world.courses }] }]);
       if (body.sql.includes('communication_job')) {
         const settings = world.ownerSettings;
         if (settings && world.clock - settings.since >= 5 * 60_000) createOwner('PENDING');
@@ -397,6 +414,7 @@ export function fakeWorld(
     awsClient,
     buildShop: async () => ok(),
     readConfig: () => world.config,
+    readShop: () => world.shop,
     readCors,
     root: '',
     tail: () => '',
@@ -414,6 +432,8 @@ export function fakeWorld(
             accounts: [{ id: ACCOUNT, name: 'Sample' }],
           }),
         );
+      if (args[0] === 'r2') return { ...ok(), ok: world.uploadsWork };
+      if (args[0] === 'd1' && args[1] === 'execute') world.courses = 9;
       if (args[0] === 'secret') {
         if (world.failSecrets) return { ok: false, stdout: '', stderr: '' };
         world.secrets = { ...world.secrets, ...JSON.parse(input!) };

@@ -69,7 +69,7 @@ describe('creating the shop owner right after the first deploy', () => {
     expect(url).toBe('https://api.resend.com/emails');
     const mail = JSON.parse(String(init.body)) as { subject: string; text: string; to: string[] };
     expect(mail.to).toEqual([OWNER]);
-    expect(mail.subject).toContain('เปิดใช้งานบัญชีเรียน');
+    expect(mail.subject).toContain('ตั้งรหัสผ่านเจ้าของร้าน');
     expect(mail.text).toContain('/activate?token=');
     expect(sqlite.prepare('SELECT status FROM communication_job').get()?.status).toBe('SENT');
 

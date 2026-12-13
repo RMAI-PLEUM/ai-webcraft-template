@@ -10,6 +10,7 @@
  *   2. permission to send email with Resend (press Allow; the script makes the key itself).
  * After that it creates the tables, builds, deploys, emails the owner their sign-up link, and
  * deploys once more without the one-time owner settings. The owner sets their own password.
+ * The first time it also adds the template's sample shop (./samples.mjs), so the site isn't empty.
  *
  * Keys go straight to Cloudflare's encrypted secrets through Wrangler's stdin. They are never
  * printed, put on a command line or written to a file. This command only touches the "staging"
@@ -21,6 +22,7 @@
  *     --account <id>         choose between several Cloudflare accounts
  *     --again r2|resend      ask for that connection again (a key was deleted or leaked)
  *     --reuse-database       use an existing test database that already holds data
+ *     --no-samples           start with an empty shop instead of the sample courses
  *     --no-open              print the page address instead of opening a browser
  *
  * Exit codes: 0 done (or plan printed), 1 failed, 2 no shop name yet, 3 sign in to Cloudflare,
@@ -58,6 +60,7 @@ import {
   writeSettings,
 } from './lib.mjs';
 import { openInBrowser, servePage } from './page.mjs';
+import { addSamples } from './samples.mjs';
 import * as project from './wrangler.mjs';
 
 const R2_NAMES = ['R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'];
@@ -516,7 +519,7 @@ export async function runSetup(argv, overrides = {}) {
   };
   const { fetch, log } = deps;
   const options = parseArguments(argv, {
-    flags: ['no-open', 'reuse-database'],
+    flags: ['no-open', 'no-samples', 'reuse-database'],
     values: ['yes', 'account', 'workers-dev', 'again'],
   });
   deps.options = options;
@@ -586,7 +589,15 @@ export async function runSetup(argv, overrides = {}) {
     );
     if (!options['no-open']) deps.openBrowser(page.url);
     await page.connected;
+    const { state: before } = await ownerAccount(api, config.database_id);
     const owner = await putOnline(context, deps, page.task);
+    // Only before the owner has signed in: samples they removed later must not come back.
+    if (before !== 'active' && !options['no-samples'])
+      await addSamples(context, deps).catch((error) =>
+        log(
+          `! ${error.message}\n  เว็บใช้งานได้แล้ว ใส่ร้านตัวอย่างทีหลังได้ด้วย pnpm staging:samples add`,
+        ),
+      );
     await page.finish({ email: config.MAIL_TEST_RECIPIENT_EMAIL, owner });
     log(
       owner === 'active'

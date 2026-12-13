@@ -522,7 +522,7 @@ describe('Stripe webhook', () => {
 
   it('opens, and on a full refund closes, every course that pnpm seed:sample creates', async () => {
     const seed = readFileSync(
-      new URL('../../../../scripts/sample-data/seed-local.mjs', import.meta.url),
+      new URL('../../../../scripts/sample-data/samples.mjs', import.meta.url),
       'utf8',
     );
     const sampleCourses = [
