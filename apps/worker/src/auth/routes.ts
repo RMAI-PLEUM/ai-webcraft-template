@@ -4,10 +4,10 @@ import { z } from 'zod';
 import { AppError } from '../errors';
 import { deliverCommunications } from '../communication/delivery';
 import type { AppEnvironment } from '../types';
+import { resendActivation } from './activation-resend';
 import {
   createActivation,
   createAuth,
-  freeRegistrationAllowed,
   initializeProvisionedAccount,
   type ShopAuth,
 } from './better-auth';
@@ -193,11 +193,10 @@ export function registerAuthRoutes(app: Hono<AppEnvironment>) {
          THEN 1 ELSE 0 END AS recovered
        FROM activation_token at
        JOIN app_account aa ON aa.user_id=at.user_id
-       JOIN "user" u ON u.id=at.user_id
        JOIN profile p ON p.user_id=at.user_id
        WHERE at.token_hash=? AND at.purpose='ACCOUNT_ACTIVATION'
        AND at.used_at IS NULL AND at.invalidated_at IS NULL AND at.expires_at>?
-       AND aa.status='PENDING_ACTIVATION' AND u.role='student'`,
+       AND aa.status='PENDING_ACTIVATION'`,
     )
       .bind(tokenHash, new Date().toISOString())
       .first<{
@@ -240,35 +239,8 @@ export function registerAuthRoutes(app: Hono<AppEnvironment>) {
       limit: 3,
       windowSeconds: 15 * 60,
     });
-    const user = await context.env.DB.prepare(
-      `SELECT u.id, u.email,
-       EXISTS(SELECT 1 FROM activation_token at
-         WHERE at.user_id=u.id AND at.source_key LIKE 'free-registration:%') AS free_registration
-       FROM "user" u JOIN app_account aa ON aa.user_id = u.id
-       WHERE lower(u.email) = ? AND aa.status = 'PENDING_ACTIVATION'`,
-    )
-      .bind(email)
-      .first<{ email: string; id: string; free_registration: number }>();
-    if (user) {
-      if (user.free_registration === 1 && freeRegistrationAllowed(context.get('config'))) {
-        const sourceKey = `free-registration:${user.id}:resend:${crypto.randomUUID()}`;
-        await createActivation(context.env.DB, context.get('config'), user, sourceKey);
-        await context.env.DB.prepare(
-          `UPDATE communication_job
-           SET status='FAILED', last_error_code='ACTIVATION_SUPERSEDED', delivery_review_required=1
-           WHERE recipient_user_id=? AND kind='ACCOUNT_ACTIVATION'
-             AND logical_key LIKE 'free-registration:%:communication'
-             AND logical_key<>? AND status IN ('PENDING','FAILED','BLOCKED_PROVIDER_CONFIG')
-             AND provider_accepted_at IS NULL
-             AND (lease_expires_at IS NULL OR lease_expires_at<=?)`,
-        )
-          .bind(user.id, `${sourceKey}:communication`, new Date().toISOString())
-          .run();
-      } else {
-        await createActivation(context.env.DB, context.get('config'), user);
-      }
-      await audit(context, 'ACTIVATION_RESENT', 'SUCCESS', user.id);
-    }
+    const userId = await resendActivation(context, email);
+    if (userId) await audit(context, 'ACTIVATION_RESENT', 'SUCCESS', userId);
     return context.json({
       message: "If this email has an account eligible for activation, we'll send new instructions.",
     });
@@ -685,8 +657,15 @@ export function registerAuthRoutes(app: Hono<AppEnvironment>) {
       }
     }
 
+    const recoveryRequest =
+      path === '/request-password-reset' ? context.req.raw.clone() : undefined;
     const response = await auth.handler(context.req.raw);
-    if (response.ok && path === '/request-password-reset') {
+    if (response.ok && recoveryRequest) {
+      // An account without a password has nothing to reset: its owner needs the activation link.
+      const input = (await recoveryRequest.json().catch(() => null)) as { email?: unknown } | null;
+      const pendingId =
+        typeof input?.email === 'string' ? await resendActivation(context, input.email) : null;
+      if (pendingId) await audit(context, 'ACTIVATION_RESENT', 'SUCCESS', pendingId);
       // Keep the public response independent of provider latency/account existence.
       // The durable job and scheduled processor remain the retry fallback.
       for (const jobId of recoveryJobs) {
