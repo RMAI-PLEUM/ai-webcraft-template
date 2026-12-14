@@ -8,17 +8,7 @@ import { ThemeToggle } from './Theme';
 import { useWorkspaceAccess } from './workspace-access';
 
 export type SiteIconName =
-  | 'home'
-  | 'grid'
-  | 'book'
-  | 'chat'
-  | 'bookmark'
-  | 'search'
-  | 'bell'
-  | 'menu'
-  | 'close'
-  | 'back'
-  | 'studio';
+  'home' | 'grid' | 'book' | 'chat' | 'bookmark' | 'search' | 'menu' | 'close' | 'back' | 'studio';
 
 const ICONS: Record<SiteIconName, string> = {
   home: 'M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1v-8.5Z',
@@ -27,7 +17,6 @@ const ICONS: Record<SiteIconName, string> = {
   chat: 'M4 5.5h16v10H9l-5 4v-14Z',
   bookmark: 'M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1Z',
   search: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14Zm5-2 4 4',
-  bell: 'M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16Zm4 4a2 2 0 0 0 4 0',
   menu: 'M4 7h16M4 12h16M4 17h16',
   close: 'm6 6 12 12M18 6 6 18',
   back: 'm12 5-7 7 7 7M5 12h14',
@@ -78,9 +67,6 @@ export const FOOTER_LINKS: Array<{ href: string; label: string }> = [
   { href: '/terms', label: 'ข้อกำหนดการใช้บริการ' },
   { href: '/privacy', label: 'นโยบายความเป็นส่วนตัว' },
 ];
-
-/** Sample notification count shown on the bell (the list itself is sample data). */
-export const SAMPLE_UNREAD_NOTIFICATIONS = 2;
 
 export function currentPath(): string {
   return typeof window === 'undefined' ? '/' : (window.location?.pathname ?? '/');
@@ -179,17 +165,6 @@ export function SiteHeader({
       >
         <SiteIcon name="search" />
       </a>
-      <a
-        className="site-tool"
-        href="/notifications"
-        aria-label={`การแจ้งเตือน ${SAMPLE_UNREAD_NOTIFICATIONS} รายการใหม่`}
-        aria-current={path === '/notifications' ? 'page' : undefined}
-      >
-        <SiteIcon name="bell" />
-        <span className="site-badge" aria-hidden="true">
-          {SAMPLE_UNREAD_NOTIFICATIONS}
-        </span>
-      </a>
       <AccountMenu />
       <ThemeToggle />
       <button
@@ -269,25 +244,22 @@ export function SiteHeader({
                 <SiteIcon name="close" />
               </button>
             </div>
-            {[
-              ...links,
-              { href: '/search', label: 'ค้นหา', icon: 'search' as const },
-              { href: '/notifications', label: 'การแจ้งเตือน', icon: 'bell' as const },
-            ].map((link) => (
-              <a
-                key={link.href}
-                href={link.href}
-                aria-current={isActiveLink(link.href, path) ? 'page' : undefined}
-              >
-                <SiteIcon name={link.icon} />
-                {link.label}
-              </a>
-            ))}
+            {[...links, { href: '/search', label: 'ค้นหา', icon: 'search' as const }].map(
+              (link) => (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  aria-current={isActiveLink(link.href, path) ? 'page' : undefined}
+                >
+                  <SiteIcon name={link.icon} />
+                  {link.label}
+                </a>
+              ),
+            )}
             <hr />
             {[
               { href: '/account/profile', label: 'โปรไฟล์ของฉัน' },
               { href: '/account/settings', label: 'ตั้งค่าบัญชี' },
-              { href: '/certificates', label: 'ใบประกาศนียบัตร' },
               ...FOOTER_LINKS.slice(1, 3),
             ].map((link) => (
               <a key={link.href} href={link.href}>

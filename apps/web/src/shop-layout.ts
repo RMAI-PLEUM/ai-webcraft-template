@@ -91,7 +91,7 @@ export function themeStructure(): ThemeStructure {
   return currentTheme().structure;
 }
 
-/** The community module (ชุมชน, สมาชิก, ปฏิทิน) is a shop feature any template can show. */
+/** The community module (ชุมชน, สมาชิก) is a shop feature any template can show. */
 export function communityEnabled(config: Pick<typeof shop, 'features'> = shop): boolean {
   return config.features.community;
 }

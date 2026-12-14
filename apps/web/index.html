@@ -7,13 +7,139 @@
     <meta name="theme-color" content="#ffffff" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="ร้านคอร์สตัวอย่าง" />
+    <!-- The shop name, description and icon below come from shop.config.json (shop-page.ts). -->
+    <meta name="apple-mobile-web-app-title" content="ร้านคอร์ส" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="icon" type="image/png" sizes="192x192" href="/app-icons/icon-192.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="description" content="คอร์สเรียนออนไลน์" />
-    <title>ร้านคอร์สตัวอย่าง</title>
+    <title>ร้านคอร์ส</title>
+    <script id="load-recovery">
+      // For a few minutes after a release, the page and its files can come from two different
+      // versions: a missing file is answered with this page (200 text/html), so the browser runs
+      // nothing and the screen stays blank. This script lives in the page itself so it always runs.
+      // - App code failed: the app never started, so reloading is safe. Try a few times, then ask.
+      // - Styles failed: fetch them again. Never reload here: the app may already have taken a
+      //   one-time password link out of the address bar.
+      (function () {
+        var KEY = 'shop-load-recovery';
+        var WAITS = [300, 1000, 2000, 4000, 8000];
+        var RECENT = 120000;
+        var styleTries = 0;
+
+        function isShopFile(url) {
+          return String(url || '').indexOf(location.origin + '/assets/') === 0;
+        }
+        // Returns how many reloads were made recently, or null when that cannot be remembered.
+        function reloads() {
+          try {
+            var saved = JSON.parse(sessionStorage.getItem(KEY) || 'null');
+            return saved && Date.now() - saved.at < RECENT ? saved.count : 0;
+          } catch (error) {
+            return null;
+          }
+        }
+        function remember(count) {
+          try {
+            sessionStorage.setItem(KEY, JSON.stringify({ count: count, at: Date.now() }));
+            return true;
+          } catch (error) {
+            return false;
+          }
+        }
+        function say(text, withButton) {
+          if (!document.body) {
+            document.addEventListener('DOMContentLoaded', function () {
+              say(text, withButton);
+            });
+            return;
+          }
+          var box = document.createElement('div');
+          box.setAttribute('role', 'status');
+          box.style.cssText = 'padding:40vh 24px 0;text-align:center;font:16px/1.6 sans-serif';
+          box.textContent = text;
+          if (withButton) {
+            var button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = 'โหลดหน้านี้ใหม่';
+            button.style.cssText =
+              'display:block;margin:16px auto 0;padding:12px 20px;font:inherit;cursor:pointer';
+            button.onclick = function () {
+              location.reload();
+            };
+            box.appendChild(button);
+          }
+          document.body.appendChild(box);
+        }
+        function reloadSoon() {
+          var count = reloads();
+          if (
+            count === null ||
+            count >= WAITS.length ||
+            navigator.onLine === false ||
+            !remember(count + 1)
+          ) {
+            say('เปิดหน้านี้ไม่สำเร็จ ลองโหลดใหม่อีกครั้ง', true);
+            return;
+          }
+          if (count > 0) say('กำลังอัปเดตเว็บ รอสักครู่…', false);
+          setTimeout(function () {
+            location.reload();
+          }, WAITS[count]);
+        }
+        function retryStyles(link) {
+          if (styleTries >= WAITS.length) return;
+          var href = link.href.split('?')[0];
+          setTimeout(function () {
+            var next = document.createElement('link');
+            next.rel = 'stylesheet';
+            next.href = href + '?retry=' + styleTries;
+            document.head.appendChild(next);
+          }, WAITS[styleTries]);
+          styleTries += 1;
+        }
+
+        function isShopStyles(target) {
+          return (
+            target.tagName === 'LINK' && target.rel === 'stylesheet' && isShopFile(target.href)
+          );
+        }
+        // A page served as styles still counts as loaded, with no rules in it.
+        function hasNoRules(link) {
+          try {
+            return !link.sheet || link.sheet.cssRules.length === 0;
+          } catch (error) {
+            return false;
+          }
+        }
+
+        // On the document, not the window: the window never sees load events of single files.
+        document.addEventListener(
+          'error',
+          function (event) {
+            var target = event.target;
+            if (target.tagName === 'SCRIPT' && isShopFile(target.src)) reloadSoon();
+            if (isShopStyles(target)) retryStyles(target);
+          },
+          true,
+        );
+        document.addEventListener(
+          'load',
+          function (event) {
+            var target = event.target;
+            if (isShopStyles(target) && hasNoRules(target)) retryStyles(target);
+            if (target.tagName !== 'SCRIPT' || !isShopFile(target.src)) return;
+            try {
+              sessionStorage.removeItem(KEY);
+            } catch (error) {
+              // Nothing was remembered.
+            }
+          },
+          true,
+        );
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

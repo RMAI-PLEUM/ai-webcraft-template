@@ -1,4 +1,4 @@
-/* Community module (ชุมชน · สมาชิก · ปฏิทิน), shown by any template when enabled. */
+/* Community module (ชุมชน · สมาชิก), shown by any template when enabled. */
 
 .community-home {
   width: min(calc(100% - 48px), 1216px);
@@ -308,71 +308,4 @@
 
 .community-grid:not(:has(> aside)) {
   grid-template-columns: minmax(0, 760px);
-}
-
-.community-sample {
-  margin: 0;
-}
-
-.community-calendar h2 {
-  margin: 0 0 12px;
-  font-size: 20px;
-}
-
-.community-calendar ol {
-  display: grid;
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.community-calendar li {
-  display: grid;
-  grid-template-columns: 64px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 16px;
-  padding: 14px 16px;
-  border: 1px solid var(--shop-line);
-  border-radius: var(--shop-radius);
-  background: var(--shop-surface);
-}
-
-.community-calendar time {
-  display: grid;
-  justify-items: center;
-  padding: 6px 0;
-  border-radius: var(--shop-radius);
-  background: var(--shop-soft);
-}
-
-.community-calendar time b {
-  font-size: 24px;
-  line-height: 1;
-}
-
-.community-calendar time small {
-  color: var(--shop-muted);
-}
-
-.community-calendar p {
-  margin: 4px 0 0;
-  color: var(--shop-muted);
-  font-size: 14px;
-}
-
-.community-calendar a {
-  color: var(--shop-accent);
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-@media (max-width: 599px) {
-  .community-calendar li {
-    grid-template-columns: 56px minmax(0, 1fr);
-  }
-
-  .community-calendar a {
-    grid-column: 2;
-  }
 }

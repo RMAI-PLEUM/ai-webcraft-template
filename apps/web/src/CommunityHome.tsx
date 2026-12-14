@@ -290,132 +290,26 @@ function useCommunityFeed() {
   return { state, reload };
 }
 
-export type CommunityTab = 'community' | 'members' | 'calendar';
+export type CommunityTab = 'community' | 'members';
 
 export const COMMUNITY_TABS: Array<[CommunityTab, string, string]> = [
   ['community', 'ชุมชน', '/community'],
   ['members', 'สมาชิก', '/community/members'],
-  ['calendar', 'ปฏิทิน', '/community/calendar'],
 ];
 
 export function communityTabOf(pathname: string): CommunityTab {
   if (pathname.startsWith('/community/members')) return 'members';
-  if (pathname.startsWith('/community/calendar')) return 'calendar';
   return 'community';
 }
 
-export interface CommunityEvent {
-  id: string;
-  title: string;
-  detail: string;
-  start: Date;
-  minutes: number;
-}
-
-/** Sample events on the next few weeks, so the calendar always shows upcoming dates. */
-export function sampleCommunityEvents(now = new Date()): CommunityEvent[] {
-  const at = (days: number, hour: number) => {
-    const date = new Date(now);
-    date.setDate(date.getDate() + days);
-    date.setHours(hour, 0, 0, 0);
-    return date;
-  };
-  return [
-    {
-      id: 'live-qa',
-      title: 'ไลฟ์ถาม-ตอบสด',
-      detail: 'ส่งคำถามล่วงหน้าในโพสต์ปักหมุด',
-      start: at(2, 20),
-      minutes: 60,
-    },
-    {
-      id: 'photo-review',
-      title: 'ส่งการบ้านถ่ายภาพ: รีวิวงานสด',
-      detail: 'รีวิวภาพสินค้าที่ส่งในชุมชนแบบสด',
-      start: at(6, 19),
-      minutes: 90,
-    },
-    {
-      id: 'bake-along',
-      title: 'อบขนมปังไปพร้อมกัน',
-      detail: 'เตรียมแป้ง 500 กรัมและยีสต์',
-      start: at(10, 10),
-      minutes: 120,
-    },
-    {
-      id: 'voice-clinic',
-      title: 'คลินิกเสียง 1:1 (กลุ่มเล็ก)',
-      detail: 'รับ 8 คนแรก',
-      start: at(15, 18),
-      minutes: 45,
-    },
-  ];
-}
-
-function icsDate(date: Date): string {
-  return date
-    .toISOString()
-    .replace(/[-:]/g, '')
-    .replace(/\.\d{3}/, '');
-}
-
-/** A calendar file for one event, so "เพิ่มลงปฏิทิน" works without any outside service. */
-export function eventCalendarFile(event: CommunityEvent): string {
-  const end = new Date(event.start.getTime() + event.minutes * 60_000);
-  const body = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//course-shop//community//TH',
-    'BEGIN:VEVENT',
-    `UID:${event.id}@course-shop`,
-    `DTSTART:${icsDate(event.start)}`,
-    `DTEND:${icsDate(end)}`,
-    `SUMMARY:${event.title}`,
-    `DESCRIPTION:${event.detail}`,
-    'END:VEVENT',
-    'END:VCALENDAR',
-  ].join('\r\n');
-  return `data:text/calendar;charset=utf-8,${encodeURIComponent(body)}`;
-}
-
-export function CommunityCalendar({ events }: { events: CommunityEvent[] }) {
-  return (
-    <section className="community-calendar" aria-labelledby="community-calendar-title">
-      <h2 id="community-calendar-title">กิจกรรมที่กำลังจะมาถึง</h2>
-      <ol>
-        {events.map((event) => (
-          <li key={event.id}>
-            <time dateTime={event.start.toISOString()}>
-              <b>{event.start.toLocaleDateString('th-TH', { day: 'numeric' })}</b>
-              <small>{event.start.toLocaleDateString('th-TH', { month: 'short' })}</small>
-            </time>
-            <div>
-              <strong>{event.title}</strong>
-              <p>
-                {event.start.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })} น.
-                · {event.minutes} นาที · {event.detail}
-              </p>
-            </div>
-            <a href={eventCalendarFile(event)} download={`${event.id}.ics`}>
-              เพิ่มลงปฏิทิน
-            </a>
-          </li>
-        ))}
-      </ol>
-    </section>
-  );
-}
-
-/** The community module: feed, members and calendar as tabs. Any template can show it. */
+/** The community module: feed and members as tabs. Any template can show it. */
 export function CommunityHome({
   tab,
   aside,
-  now,
 }: {
   tab: CommunityTab;
   /** Optional side column, e.g. the learner's current course. */
   aside?: ReactNode;
-  now?: Date;
 }) {
   const { state, reload } = useCommunityFeed();
   return (
@@ -435,14 +329,7 @@ export function CommunityHome({
           className="community-feed"
           aria-label={COMMUNITY_TABS.find(([value]) => value === tab)?.[1]}
         >
-          {tab === 'calendar' ? (
-            <>
-              <p className="community-sample">
-                <span className="sample-label">ข้อมูลตัวอย่าง</span>
-              </p>
-              <CommunityCalendar events={sampleCommunityEvents(now)} />
-            </>
-          ) : tab === 'members' && state.status === 'ready' ? (
+          {tab === 'members' && state.status === 'ready' ? (
             <CommunityMembers posts={state.feed.posts} />
           ) : (
             <CommunityFeedView state={state} onChanged={reload} />

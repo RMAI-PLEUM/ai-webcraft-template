@@ -1,6 +1,6 @@
 import rawShop from '../../../shop.config.json';
 
-import { checkoutProblems } from './checkout';
+import { CHECKOUT_DETAILS_MAX, checkoutProblems } from './checkout';
 import { THEME_CODES, themes, type ThemeCode } from './themes';
 import type { ColorScheme, ShopConfig, ThemeDefinition } from './types';
 
@@ -30,12 +30,17 @@ export function validateShopConfig(input: ShopConfig): ShopConfig {
   if (typeof input.features?.community !== 'boolean')
     problems.push('features.community must be true or false');
   if (!input.instructor?.name?.trim()) problems.push('instructor.name is empty');
-  for (const [slug, extras] of Object.entries(input.courses ?? {}))
-    for (const key of ['poster', 'cover'] as const) {
+  for (const [slug, extras] of Object.entries(input.courses ?? {})) {
+    for (const key of ['poster', 'cover', 'checkoutImage'] as const) {
       const path = extras[key];
       if (path !== undefined && !/^\/[^/]/.test(path))
         problems.push(`courses.${slug}.${key} must be a site path starting with /`);
     }
+    if ((extras.checkoutDetails ?? '').length > CHECKOUT_DETAILS_MAX)
+      problems.push(
+        `courses.${slug}.checkoutDetails must be at most ${CHECKOUT_DETAILS_MAX} characters`,
+      );
+  }
   problems.push(...checkoutProblems(input.checkout));
   if (problems.length) throw new Error(`shop.config.json: ${problems.join('; ')}`);
   return input;
@@ -46,7 +51,7 @@ export const shop: ShopConfig = validateShopConfig(rawShop as ShopConfig);
 /** The active theme with shop-level colour and font overrides applied. */
 export function activeTheme(config: ShopConfig = shop): ThemeDefinition {
   const base = themes[isThemeCode(config.theme) ? config.theme : 'A1'];
-  const overrides = config.colorOverrides ?? {};
+  const { dark: darkOverrides, ...overrides } = config.colorOverrides ?? {};
   const fontFamily = config.fontOverride?.trim() || base.tokens.fontFamily;
   return {
     ...base,
@@ -58,7 +63,7 @@ export function activeTheme(config: ShopConfig = shop): ThemeDefinition {
           ? base.tokens.fontStylesheet
           : `https://fonts.googleapis.com/css2?family=${fontFamily.replace(/ /g, '+')}:wght@400;500;600;700&display=swap`,
       light: { ...base.tokens.light, ...overrides } as ColorScheme,
-      dark: { ...base.tokens.dark, ...overrides } as ColorScheme,
+      dark: { ...base.tokens.dark, ...overrides, ...darkOverrides } as ColorScheme,
     },
   };
 }

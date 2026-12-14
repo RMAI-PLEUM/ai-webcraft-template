@@ -239,8 +239,11 @@ export function registerPaymentRoutes(app: Hono<AppEnvironment>): void {
     const page = new URL(`/courses/${encodeURIComponent(course.slug)}`, config.publicAppUrl);
     const customerEmail = await signedInEmail(context);
     const brand = checkoutBrand(shop, activeTheme());
+    const extras = shop.courses[course.slug];
+    const details = extras?.checkoutDetails?.trim();
     const cover =
-      shop.courses[course.slug]?.cover ??
+      extras?.checkoutImage ??
+      extras?.cover ??
       (course.thumbnailMediaId
         ? `/api/public/courses/${encodeURIComponent(course.slug)}/cover`
         : undefined);
@@ -254,6 +257,7 @@ export function registerPaymentRoutes(app: Hono<AppEnvironment>): void {
         currency: shop.currency,
         locale: shop.locale,
         productName: course.title,
+        ...(details ? { productDetails: details } : {}),
         successUrl: `${page.href}?checkout=success`,
         cancelUrl: `${page.href}?checkout=cancel`,
         ...(customerEmail ? { customerEmail } : {}),

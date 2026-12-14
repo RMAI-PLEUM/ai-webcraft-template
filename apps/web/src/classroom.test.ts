@@ -17,8 +17,11 @@ afterEach(() => {
 describe('Phase 8 learner presentation', () => {
   it('renders the site navigation with every main destination', () => {
     const html = renderToStaticMarkup(createElement(LearnerHeader));
-    for (const href of ['/', '/courses', '/my-courses', '/saved', '/search', '/notifications'])
+    for (const href of ['/', '/courses', '/my-courses', '/saved', '/search'])
       expect(html).toContain(`href="${href}"`);
+    // The shop sends no in-app notifications, so nothing may promise any.
+    expect(html).not.toContain('การแจ้งเตือน');
+    expect(html).not.toContain('/certificates');
     expect(html).not.toContain('/articles');
   });
   it('honors an explicit inert presentation on the header', () => {

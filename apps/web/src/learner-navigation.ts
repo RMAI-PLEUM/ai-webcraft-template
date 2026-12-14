@@ -7,7 +7,6 @@ export type LearnerReturnDestination =
   | '/account/settings'
   | '/my-courses'
   | '/search'
-  | '/notifications'
   | '/saved'
   | '/certificates'
   | `/courses/${string}`
@@ -35,7 +34,6 @@ export function safeLearnerDestination(value: string | null): LearnerReturnDesti
       '/account/settings',
       '/my-courses',
       '/search',
-      '/notifications',
       '/saved',
       '/certificates',
     ].includes(url.pathname)

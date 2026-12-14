@@ -36,10 +36,10 @@ const trees: Record<string, LearningCourseResponse> = {
 };
 const noop = () => undefined;
 
-function home(code: ThemeCode) {
+function home(code: ThemeCode, catalog = demoCatalog) {
   return renderToStaticMarkup(
     createElement(StreamingHome, {
-      catalog: demoCatalog,
+      catalog,
       trees,
       status: 'ready',
       structure: themes[code].structure,
@@ -84,7 +84,19 @@ describe('A: สตรีมมิ่ง family', () => {
     expect(html).not.toContain('stream-billboard');
     expect(html).toContain('stream-ranked');
     expect(html).toContain('<span class="stream-rank" aria-hidden="true">1</span>');
-    expect(html).toContain('อันดับตัวอย่าง');
+    // The order is the shop's own, so the row must not claim to be a popularity ranking.
+    expect(html).toContain('คอร์สแนะนำ');
+    expect(html).not.toMatch(/ยอดนิยม|อันดับ/);
+  });
+
+  it('A3 with one course opens with that course instead of a ranking of one', () => {
+    const html = home('A3', {
+      ...demoCatalog,
+      active: demoCatalog.active.slice(0, 1),
+      locked: [],
+    });
+    expect(html).toContain('class="stream-split"');
+    expect(html).not.toContain('stream-ranked');
   });
 
   it('A4 has a carousel with arrows, thumbnail tabs and a pause button, then a 4-column grid', () => {

@@ -25,7 +25,9 @@ export function DemoCheckout({ slug }: { slug: string }) {
   const [state, setState] = useState<'loading' | 'ready' | 'missing'>('loading');
   const [email, setEmail] = useState('');
   const coursePage = `/courses/${encodeURIComponent(slug)}`;
-  const art = courseExtras(slug).cover ?? null;
+  const extras = courseExtras(slug);
+  const art = extras.checkoutImage ?? extras.cover ?? null;
+  const details = extras.checkoutDetails?.trim();
 
   useEffect(() => {
     const controller = new AbortController();
@@ -74,7 +76,14 @@ export function DemoCheckout({ slug }: { slug: string }) {
             </a>
             <p className="demo-checkout-shop">{shop.shopName}</p>
             <p className="demo-checkout-amount">{total}</p>
-            {art && <img className="demo-checkout-art" src={art} alt="" />}
+            {details && <p className="demo-checkout-details">{details}</p>}
+            {art && (
+              <img
+                className={`demo-checkout-art${extras.checkoutImage ? ' is-promo' : ''}`}
+                src={art}
+                alt=""
+              />
+            )}
             <h2 id="demo-order-title">สรุปคำสั่งซื้อ</h2>
             <dl>
               <div>
@@ -120,10 +129,13 @@ export function DemoCheckout({ slug }: { slug: string }) {
             <p id="demo-card-note" className="demo-checkout-hint">
               ช่องข้อมูลบัตรปิดไว้ หน้าตัวอย่างนี้ไม่รับข้อมูลบัตรจริง
             </p>
+            {shop.checkout?.message && (
+              <p className="demo-checkout-message">{shop.checkout.message}</p>
+            )}
             <button
               type="button"
               className="demo-checkout-submit"
-              onClick={() => window.location.assign(`${coursePage}?checkout=success`)}
+              onClick={() => window.location.assign(`${coursePage}?checkout=success&practice=1`)}
             >
               ชำระเงิน {total}
             </button>

@@ -102,9 +102,11 @@ describe('pnpm production:setup', () => {
     world.shop = {
       instructor: { name: 'พิม ทำเป็น' },
       courses: { bread: { poster: '/sample/covers/a.webp', cover: '/brand/mine.webp' } },
+      legal: { contactEmail: 'support@example.com' },
     };
     await runProduction(['--domain', DOMAIN], world.deps);
     expect(world.logs[0]).toMatch(/พิม ทำเป็น[\s\S]*ตัวอย่าง 1 ภาพ/);
+    expect(world.logs[0]).toContain('support@example.com');
 
     const own = realShop();
     await runProduction(['--domain', DOMAIN], own.deps);

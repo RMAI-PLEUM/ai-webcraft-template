@@ -5,7 +5,7 @@ import { ThemeToggle } from './Theme';
 
 /**
  * Signed-out header with the same look as the learner header (Design.md icons and tabs).
- * Only the account corner differs: sign-in instead of notifications and the account menu.
+ * Only the account corner differs: sign-in instead of the account menu.
  */
 export function PublicSiteHeader({
   active,

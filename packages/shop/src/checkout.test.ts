@@ -73,6 +73,17 @@ describe('payment page look', () => {
     });
   });
 
+  it('checks the promo picture path and the length of the course details', () => {
+    const withCourse = (extras: ShopConfig['courses'][string]) => () =>
+      validateShopConfig({ ...shop, courses: { demo: extras } });
+    expect(
+      withCourse({ checkoutImage: '/media/pay.webp', checkoutDetails: 'ก'.repeat(500) }),
+    ).not.toThrow();
+    expect(withCourse({ checkoutImage: 'pay.webp', checkoutDetails: 'ก'.repeat(501) })).toThrow(
+      /demo\.checkoutImage.*demo\.checkoutDetails/s,
+    );
+  });
+
   it('accepts older configs without the block and refuses values Stripe would reject', () => {
     expect(() => validateShopConfig({ ...shop, checkout: undefined })).not.toThrow();
     const broken = {

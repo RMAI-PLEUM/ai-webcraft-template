@@ -373,6 +373,16 @@ export function useLessonSession({
       )
     ) : null;
 
+  // A file with its own button inside a lesson is not listed again under every lesson.
+  const courseWideResources = resources.filter(
+    ({ mediaId }) =>
+      !lessons.some(({ content }) =>
+        content.some(
+          (block) => block.type === 'link' && block.url.endsWith(`/resources/${mediaId}/download`),
+        ),
+      ),
+  );
+
   const completeDisabled =
     completing || lessonProgress?.status === 'COMPLETED' || previewMode || !lessonStart;
 
@@ -391,7 +401,7 @@ export function useLessonSession({
     completeDisabled,
     loadError,
     retryLoad: () => setLoadKey((key) => key + 1),
-    resources,
+    resources: courseWideResources,
     downloadMessage,
     downloadResource,
     selectLesson,

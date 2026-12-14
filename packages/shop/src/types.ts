@@ -85,6 +85,10 @@ export type CourseExtras = {
   poster?: string;
   /** 16:9 landscape cover (title designed into the art), used by heroes and cards. */
   cover?: string;
+  /** Promo picture in the middle of the payment page (about square). Uses the cover when missing. */
+  checkoutImage?: string;
+  /** What the buyer gets, shown with the price on the payment page. Stripe joins its lines into one paragraph. */
+  checkoutDetails?: string;
   level?: string;
   outcomes?: string[];
   audience?: string[];
@@ -111,8 +115,11 @@ export type ShopConfig = {
   tagline: string;
   theme: string;
   logo: { mark: string; emailMark: string; appIcon192: string; appIcon512: string };
-  /** Optional per-colour overrides applied on top of the theme, e.g. { "accent": "#0a7" }. */
-  colorOverrides: Partial<ColorScheme>;
+  /**
+   * Optional per-colour overrides applied on top of the theme, e.g. { "accent": "#0a7" }. They count
+   * in light and dark mode alike; `dark` holds the ones that differ in dark mode.
+   */
+  colorOverrides: Partial<ColorScheme> & { dark?: Partial<ColorScheme> };
   /** Optional heading font override, e.g. "Sarabun". Uses the theme's font when null. */
   fontOverride: string | null;
   checkout?: CheckoutConfig | undefined;

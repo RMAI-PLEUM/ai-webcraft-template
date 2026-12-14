@@ -1,4 +1,6 @@
-import type { LessonContentBlock } from '@lms/contracts';
+import type { LessonContentBlock, ProtectedDownloadGrant } from '@lms/contracts';
+import { useState } from 'react';
+
 import { lessonLinkLabel } from './lesson-link-label';
 
 export function splitLessonParagraphs(text: string): string[] {
@@ -26,6 +28,54 @@ export function youtubeVideoId(url: string): string | null {
           ? parsed.pathname.slice('/embed/'.length)
           : null;
   return id && /^[\w-]{11}$/.test(id) ? id : null;
+}
+
+/**
+ * A link to one of this shop's own course files, as a path. The file itself needs a fresh,
+ * short-lived address each time, so the button asks for one instead of opening the link.
+ */
+export function courseFilePath(url: string, origin: string): string | null {
+  let parsed: URL;
+  try {
+    parsed = new URL(url, origin);
+  } catch {
+    return null;
+  }
+  return parsed.origin === origin &&
+    /^\/api\/learning\/courses\/[^/]+\/resources\/[^/]+\/download$/.test(parsed.pathname)
+    ? parsed.pathname
+    : null;
+}
+
+function CourseFileButton({ path, label }: { path: string; label: string }) {
+  const [message, setMessage] = useState('');
+  async function download() {
+    setMessage('กำลังเตรียมไฟล์…');
+    try {
+      const response = await fetch(path, {
+        credentials: 'same-origin',
+        headers: { Accept: 'application/json' },
+      });
+      if (response.status === 401 || response.status === 403) {
+        setMessage('ไฟล์นี้โหลดได้ด้วยบัญชีนักเรียนที่มีสิทธิ์เรียนคอร์สนี้');
+        return;
+      }
+      if (!response.ok) throw new Error('DOWNLOAD_FAILED');
+      const grant = (await response.json()) as ProtectedDownloadGrant;
+      setMessage('');
+      window.location.assign(grant.url);
+    } catch {
+      setMessage('ดาวน์โหลดไฟล์ไม่ได้ กรุณาลองอีกครั้ง');
+    }
+  }
+  return (
+    <div className="lesson-resource-action">
+      <button className="lesson-resource-button" type="button" onClick={() => void download()}>
+        {label}
+      </button>
+      <span aria-live="polite">{message}</span>
+    </div>
+  );
 }
 
 interface ContentContext {
@@ -99,6 +149,9 @@ function ContentBlock({
         </div>
       );
     }
+    const origin = globalThis.location?.origin;
+    const file = origin ? courseFilePath(block.url, origin) : null;
+    if (file) return <CourseFileButton path={file} label={block.text} />;
     return (
       <div className="lesson-resource-action">
         <a className="lesson-resource-button" href={block.url} rel="noreferrer" target="_blank">
