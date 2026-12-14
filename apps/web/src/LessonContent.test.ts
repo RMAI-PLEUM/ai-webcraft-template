@@ -3,7 +3,12 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 
-import { LessonContent, splitLessonParagraphs, youtubeVideoId } from './LessonContent';
+import {
+  LessonContent,
+  courseFilePath,
+  splitLessonParagraphs,
+  youtubeVideoId,
+} from './LessonContent';
 
 function render(blocks: LessonContentBlock[], previewMode = false) {
   return renderToStaticMarkup(
@@ -15,6 +20,18 @@ function render(blocks: LessonContentBlock[], previewMode = false) {
     }),
   );
 }
+
+describe('course file buttons inside a lesson', () => {
+  const shop = 'https://shop.example';
+  const path = '/api/learning/courses/photo/resources/file-1/download';
+
+  it('recognises a file of this shop and nothing else', () => {
+    expect(courseFilePath(`${shop}${path}`, shop)).toBe(path);
+    expect(courseFilePath(`https://other.example${path}`, shop)).toBeNull();
+    expect(courseFilePath(`${shop}/api/learning/courses/photo/resources`, shop)).toBeNull();
+    expect(courseFilePath('http://[', shop)).toBeNull();
+  });
+});
 
 describe('author paragraph boundaries', () => {
   it('separates blank-line paragraphs without rewriting Thai wording', () => {

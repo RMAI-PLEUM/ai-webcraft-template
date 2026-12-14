@@ -3,7 +3,7 @@ import {
   type CommunityPost,
   type LearningCourseResponse,
 } from '@lms/contracts';
-import { THEME_CODES, themes } from '@lms/shop';
+import { shop, THEME_CODES, themes } from '@lms/shop';
 import { createElement, type ReactElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type * as JsxRuntimeModule from 'react/jsx-runtime';
@@ -44,13 +44,10 @@ vi.mock('react/jsx-runtime', async (importOriginal) => {
 vi.mock('./LmsNextAdmin', () => ({ LmsNextAdmin: () => null }));
 
 import {
-  CommunityCalendar,
   CommunityFeedView,
   CommunityHome,
   CommunityMembers,
   communityTabOf,
-  eventCalendarFile,
-  sampleCommunityEvents,
 } from './CommunityHome';
 import { communityParticipants, sortCommunityPosts } from './community-api';
 import { courseArtSource, formatMinutes, lessonMinutes } from './course-art';
@@ -65,8 +62,6 @@ import {
   ContactPage,
   HelpPage,
   MyCoursesPage,
-  NotificationsPage,
-  sampleNotifications,
   SavedPage,
   searchCatalog,
   SearchPage,
@@ -206,21 +201,25 @@ describe('shared pages', () => {
     expect(toggleSavedItem(saved, item)).toHaveLength(0);
   });
 
-  it('builds sample notifications that each link to a real page', () => {
-    const items = sampleNotifications([...demoCatalog.active, ...demoCatalog.locked]);
-    expect(items.length).toBeGreaterThanOrEqual(4);
-    for (const item of items) expect(item.href).toMatch(/^\//);
-  });
-
   it('labels simulated pages with ข้อมูลตัวอย่าง', () => {
     const preview = { catalog: demoCatalog, trees: previewTrees };
-    for (const page of [
-      createElement(NotificationsPage, { preview }),
-      createElement(HelpPage),
-      createElement(ContactPage),
-      createElement(CertificatesPage, { preview }),
-    ])
-      expect(renderToStaticMarkup(page)).toContain('ข้อมูลตัวอย่าง');
+    expect(renderToStaticMarkup(createElement(CertificatesPage, { preview }))).toContain(
+      'ข้อมูลตัวอย่าง',
+    );
+  });
+
+  it('answers with what the shop really does on the help page', () => {
+    const html = renderToStaticMarkup(createElement(HelpPage));
+    expect(html).toContain('เรียนได้ไม่มีวันหมดอายุ');
+    expect(html).not.toContain('วันหมดสิทธิ์');
+    expect(html).not.toContain('ข้อมูลตัวอย่าง');
+  });
+
+  it('gives a real email address on the contact page, and no form that goes nowhere', () => {
+    const html = renderToStaticMarkup(createElement(ContactPage));
+    expect(html).toContain(`href="mailto:${shop.legal.contactEmail}"`);
+    expect(html).not.toContain('<form');
+    expect(html).not.toContain('ข้อมูลตัวอย่าง');
   });
 });
 
@@ -309,22 +308,15 @@ describe('community module', () => {
     expect(html.match(/<li>/g)?.length).toBe(2);
   });
 
-  it('has working tabs for ชุมชน, สมาชิก and ปฏิทิน', () => {
+  it('has working tabs for ชุมชน and สมาชิก, and no calendar of made-up events', () => {
     expect(communityTabOf('/community')).toBe('community');
     expect(communityTabOf('/community/members')).toBe('members');
-    expect(communityTabOf('/community/calendar')).toBe('calendar');
-    const html = renderToStaticMarkup(createElement(CommunityHome, { tab: 'calendar' }));
-    for (const href of ['/community', '/community/members', '/community/calendar'])
-      expect(html).toContain(`href="${href}"`);
-    expect(html).toContain('href="/community/calendar" aria-current="page"');
-  });
-
-  it('offers each sample event as a calendar file', () => {
-    const events = sampleCommunityEvents(new Date('2026-12-07T08:00:00Z'));
-    expect(events.every((event) => event.start > new Date('2026-12-07T08:00:00Z'))).toBe(true);
-    expect(decodeURIComponent(eventCalendarFile(events[0]!))).toContain('BEGIN:VEVENT');
-    const html = renderToStaticMarkup(createElement(CommunityCalendar, { events }));
-    expect(html.match(/download=/g)?.length).toBe(events.length);
+    expect(communityTabOf('/community/calendar')).toBe('community');
+    const html = renderToStaticMarkup(createElement(CommunityHome, { tab: 'members' }));
+    expect(html).toContain('href="/community"');
+    expect(html).toContain('href="/community/members" aria-current="page"');
+    expect(html).not.toContain('ปฏิทิน');
+    expect(html).not.toContain('ข้อมูลตัวอย่าง');
   });
 });
 
@@ -375,13 +367,12 @@ describe('every clickable control leads somewhere', () => {
       createElement(AllCoursesPage, { preview }),
       createElement(MyCoursesPage, { preview }),
       createElement(SearchPage, { preview }),
-      createElement(NotificationsPage, { preview }),
       createElement(SavedPage),
       createElement(HelpPage),
       createElement(ContactPage),
       createElement(CertificatesPage, { preview }),
       createElement(CommunityHome, { tab: 'community' }),
-      createElement(CommunityHome, { tab: 'calendar' }),
+      createElement(CommunityHome, { tab: 'members' }),
     ])
       expect(deadControls(page)).toEqual([]);
   });

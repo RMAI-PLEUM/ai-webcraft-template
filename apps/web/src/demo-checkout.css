@@ -74,6 +74,27 @@
   border-radius: 14px;
 }
 
+/* The promo picture has words in it: show all of it, in the middle. */
+.demo-checkout-art.is-promo {
+  width: auto;
+  max-width: 100%;
+  max-height: 420px;
+  margin: 0 auto;
+  aspect-ratio: auto;
+}
+
+.demo-checkout-details {
+  margin: 0 0 20px;
+  color: var(--next-muted, #61656b);
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.demo-checkout-message {
+  margin: 0;
+  text-align: center;
+}
+
 .demo-checkout-order h2 {
   margin: 24px 0 8px;
   font-size: 16px;

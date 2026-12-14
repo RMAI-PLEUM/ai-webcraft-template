@@ -465,9 +465,11 @@ export function parseArguments(argv, { flags, values }) {
   return result;
 }
 
-/** What in shop.config.json is still the template's made-up instructor or sample pictures. */
-export function sampleLeftovers({ instructor = {}, courses = {} }) {
+/** What in shop.config.json is still the template's made-up instructor, email or sample pictures. */
+export function sampleLeftovers({ instructor = {}, courses = {}, legal = {} }) {
   const found = [];
+  if (/@example\.(com|org|net|test)$/i.test(legal.contactEmail?.trim() ?? ''))
+    found.push(`อีเมลติดต่อร้าน (${legal.contactEmail.trim()} ใช้ไม่ได้จริง)`);
   if (/^(พิม|ต้น) ทำเป็น$/.test(instructor.name?.trim() ?? ''))
     found.push(`ชื่อ ประวัติ และรูปผู้สอน (${instructor.name.trim()} เป็นคนสมมติ)`);
   const pictures = Object.values(courses)

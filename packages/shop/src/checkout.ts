@@ -73,6 +73,9 @@ export function checkoutBrand(
   };
 }
 
+/** Longest `courses.<slug>.checkoutDetails`, so the pay button stays within reach on a phone. */
+export const CHECKOUT_DETAILS_MAX = 500;
+
 export function checkoutProblems(checkout: ShopConfig['checkout']): string[] {
   if (!checkout) return [];
   const problems: string[] = [];

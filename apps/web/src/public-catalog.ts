@@ -51,6 +51,45 @@ export function readCheckoutStatus(search: string): CheckoutStatus | null {
   return value === 'success' || value === 'cancel' ? value : null;
 }
 
+/** Back from Stripe after paying. The practice payment page takes no money and opens no course. */
+export function returnedFromPayment(search: string): boolean {
+  return readCheckoutStatus(search) === 'success' && !new URLSearchParams(search).has('practice');
+}
+
+const paidCoursesKey = 'shop-paid-courses';
+
+function paidCourses(storage: Pick<Storage, 'getItem'>): string[] {
+  const saved: unknown = JSON.parse(storage.getItem(paidCoursesKey) ?? '[]');
+  return Array.isArray(saved) ? saved.filter((slug) => typeof slug === 'string') : [];
+}
+
+/**
+ * Courses paid for in this browser. A signed-out page can't know who is looking, so this only
+ * decides which button comes first; access always comes from the server after signing in.
+ */
+export function paidInThisBrowser(
+  slug: string,
+  storage: () => Pick<Storage, 'getItem'> = () => window.localStorage,
+): boolean {
+  try {
+    return paidCourses(storage()).includes(slug);
+  } catch {
+    return false;
+  }
+}
+
+export function rememberPaidCourse(
+  slug: string,
+  storage: () => Pick<Storage, 'getItem' | 'setItem'> = () => window.localStorage,
+): void {
+  try {
+    const store = storage();
+    store.setItem(paidCoursesKey, JSON.stringify([...new Set([...paidCourses(store), slug])]));
+  } catch {
+    /* optional: without storage the page shows both buttons, as before */
+  }
+}
+
 /** Creates a Stripe Checkout session for the course and returns its hosted URL. */
 export async function createCheckout(slug: string, fetcher: typeof fetch = fetch): Promise<string> {
   const response = await fetcher(`/api/public/courses/${encodeURIComponent(slug)}/checkout`, {

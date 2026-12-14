@@ -389,6 +389,30 @@ describe('course checkout', () => {
     );
   });
 
+  it('shows the promo picture and what the buyer gets, and sells without them if refused', async () => {
+    const before = shop.courses;
+    shop.courses = {
+      'sample-course': {
+        cover: '/sample/cover.webp',
+        checkoutImage: '/sample/pay.webp',
+        checkoutDetails: ' จ่ายครั้งเดียว\n• 10 บท ',
+      },
+    };
+    try {
+      const fetchMock = stripeAnswers([400, 400, 200]);
+      expect((await checkout(setup(), 'sample-course')).status).toBe(200);
+      const [full, noImages, plain] = [0, 1, 2].map((index) => stripeCall(fetchMock, index).form);
+      const product = 'line_items[0][price_data][product_data]';
+      expect(full!.get(`${product}[images][0]`)).toBe(`${origin}/sample/pay.webp`);
+      expect(full!.get(`${product}[description]`)).toBe('จ่ายครั้งเดียว\n• 10 บท');
+      expect(noImages!.has(`${product}[images][0]`)).toBe(false);
+      expect(noImages!.has(`${product}[description]`)).toBe(true);
+      expect(plain!.has(`${product}[description]`)).toBe(false);
+    } finally {
+      shop.courses = before;
+    }
+  });
+
   it('still sells when Stripe refuses the images, then the whole look', async () => {
     const fixture = setup();
     const fetchMock = stripeAnswers([400, 400, 200]);

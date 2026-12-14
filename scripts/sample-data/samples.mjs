@@ -115,7 +115,7 @@ export function sampleUuid(name) {
 }
 
 /** One active media row with one object, as the media pipeline would leave it. */
-function mediaRows({ sql, objects }, owner, at, media) {
+export function mediaRows({ sql, objects }, owner, at, media) {
   const version = `${media.id}-v1`;
   sql.push(
     `INSERT OR IGNORE INTO media (id,media_type,provider,status,active_version_id,display_name,original_filename,created_by_user_id,created_at,updated_at) VALUES (${q(media.id)},${q(media.type)},'R2','ACTIVE',NULL,${q(media.name)},${q(media.filename)},${q(owner)},${q(at)},${q(at)});`,
@@ -152,7 +152,7 @@ function lessonBlocks(lessonId, imageId, siteUrl) {
   ];
 }
 
-function plainText(blocks) {
+export function plainText(blocks) {
   return blocks
     .flatMap((block) => {
       if (block.type === 'list') return block.items;

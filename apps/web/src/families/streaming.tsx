@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { courseExtras, formatMinutes, lessonMinutes } from '../course-art';
 import { useLessonSession } from '../lesson-session';
 import { SaveButton } from '../site-pages';
-import { SampleLabel, SiteFrame } from '../SiteFrame';
+import { SiteFrame } from '../SiteFrame';
 import { allCourses, featuredCourse } from '../use-catalog';
 import {
   continueHref,
@@ -395,13 +395,12 @@ function RankedShelf({
   return (
     <section className="stream-shelf is-row is-ranked">
       <div className="stream-shelf-head">
-        <h2>ยอดนิยม</h2>
-        <SampleLabel>อันดับตัวอย่าง</SampleLabel>
+        <h2>คอร์สแนะนำ</h2>
         <span className="stream-shelf-arrows">
-          <button type="button" aria-label="เลื่อน ยอดนิยม ไปทางซ้าย" onClick={() => scroll(-1)}>
+          <button type="button" aria-label="เลื่อน คอร์สแนะนำ ไปทางซ้าย" onClick={() => scroll(-1)}>
             ‹
           </button>
-          <button type="button" aria-label="เลื่อน ยอดนิยม ไปทางขวา" onClick={() => scroll(1)}>
+          <button type="button" aria-label="เลื่อน คอร์สแนะนำ ไปทางขวา" onClick={() => scroll(1)}>
             ›
           </button>
         </span>
@@ -412,7 +411,7 @@ function RankedShelf({
             <a
               href={courseHref(course)}
               onClick={inApp(onOpen ? () => onOpen(course) : undefined)}
-              aria-label={`อันดับ ${index + 1} ${course.title}`}
+              aria-label={`${index + 1}. ${course.title}`}
             >
               <span className="stream-rank" aria-hidden="true">
                 {index + 1}
@@ -434,6 +433,9 @@ export function StreamingHome(props: HomeProps) {
   const inProgress = catalog.active.filter((course) => !course.progress?.currentRevisionCompleted);
   const layout = structure.grid === 'columns' ? 'grid' : 'row';
   const shape = structure.card === 'poster' ? 'poster' : 'landscape';
+  // One course cannot be ranked: the home page opens with that course instead of a lone "1".
+  const onlyOne = structure.grid === 'ranked' && courses.length === 1;
+  const ranked = structure.grid === 'ranked' && !onlyOne;
 
   if (status === 'loading' && !courses.length) {
     return (
@@ -465,10 +467,10 @@ export function StreamingHome(props: HomeProps) {
   return (
     <div className={`stream-home stream-hero-${structure.hero} stream-grid-${structure.grid}`}>
       {structure.hero === 'billboard' && <Billboard course={featured} {...props} />}
-      {structure.hero === 'split' && <SplitHero course={featured} {...props} />}
+      {(structure.hero === 'split' || onlyOne) && <SplitHero course={featured} {...props} />}
       {structure.hero === 'carousel' && <Carousel courses={courses} {...props} />}
       <div className="stream-shelves">
-        {structure.grid === 'ranked' && <RankedShelf courses={courses} onOpen={onOpen} />}
+        {ranked && <RankedShelf courses={courses} onOpen={onOpen} />}
         {inProgress.length > 0 && (
           <Shelf title="เรียนต่อ" layout={layout} shape={shape}>
             {inProgress.map((course) => tile(course, true))}

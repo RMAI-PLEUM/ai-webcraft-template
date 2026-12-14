@@ -138,21 +138,6 @@ body {
   background: var(--shop-soft);
 }
 
-.site-badge {
-  position: absolute;
-  top: 4px;
-  right: 3px;
-  min-width: 17px;
-  height: 17px;
-  padding: 0 4px;
-  border-radius: 999px;
-  background: var(--shop-accent);
-  color: var(--shop-accent-ink);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 17px;
-}
-
 .site-menu-button {
   display: none;
 }
@@ -313,6 +298,12 @@ html[data-nav='hidden'] .site-main {
 
   .site-nav-rail .site-brand .shop-brand-name strong {
     font-size: 13px;
+  }
+
+  /* A longer shop name wraps under the logo instead of running out of the rail. */
+  html[data-lms-next='true'] .site-nav-rail .site-brand .shop-brand-name strong {
+    white-space: normal;
+    text-align: center;
   }
 
   html .site-nav-rail .site-links {
@@ -1149,10 +1140,9 @@ html[data-nav='hidden'] .site-main {
   }
 }
 
-/* search results, notifications, saved */
+/* search results, saved */
 
-.kit-results,
-.kit-notifications {
+.kit-results {
   display: grid;
   gap: 8px;
   margin: 0;
@@ -1160,8 +1150,7 @@ html[data-nav='hidden'] .site-main {
   list-style: none;
 }
 
-.kit-results li,
-.kit-notifications li {
+.kit-results li {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -1170,8 +1159,7 @@ html[data-nav='hidden'] .site-main {
   background: var(--shop-surface);
 }
 
-.kit-results a,
-.kit-notifications a {
+.kit-results a {
   display: grid;
   flex: 1;
   gap: 2px;
@@ -1180,24 +1168,18 @@ html[data-nav='hidden'] .site-main {
   text-decoration: none;
 }
 
-.kit-results small,
-.kit-notifications small {
+.kit-results small {
   color: var(--shop-muted);
   font-size: 12px;
 }
 
-.kit-results span,
-.kit-notifications span {
+.kit-results span {
   color: var(--shop-muted);
   font-size: 14px;
 }
 
 .kit-results .text-button {
   margin-right: 12px;
-}
-
-.kit-notifications li[data-unread] {
-  border-left: 4px solid var(--shop-accent);
 }
 
 /* save toggle */
@@ -1252,33 +1234,6 @@ html[data-nav='hidden'] .site-main {
   margin: 0;
   padding: 0 16px 16px;
   color: var(--shop-muted);
-}
-
-.kit-form {
-  display: grid;
-  gap: 14px;
-  margin-bottom: 20px;
-}
-
-.kit-form label {
-  display: grid;
-  gap: 6px;
-  font-weight: 600;
-}
-
-.kit-form input,
-.kit-form textarea {
-  padding: 12px 14px;
-  border: 1px solid var(--shop-line);
-  border-radius: var(--shop-radius);
-  background: var(--shop-surface);
-  color: var(--shop-ink);
-  font: inherit;
-  font-weight: 400;
-}
-
-.kit-form .primary-button {
-  justify-self: start;
 }
 
 /* certificates */

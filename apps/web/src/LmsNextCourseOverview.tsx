@@ -344,7 +344,7 @@ export function LmsNextCourseOverview({
                   </span>
                   <div>
                     <h3>{item.title}</h3>
-                    <p>{item.description}</p>
+                    {item.description && <p>{item.description}</p>}
                   </div>
                 </article>
               ))}

@@ -70,6 +70,22 @@ describe('shop config', () => {
     expect(theme.tokens.fontStylesheet).toContain('family=Sarabun');
   });
 
+  it('lets dark mode have its own override, and leaves light mode alone', () => {
+    const { light, dark } = activeTheme({
+      ...shop,
+      theme: 'A3',
+      colorOverrides: {
+        accent: '#17171a',
+        accentInk: '#ffffff',
+        dark: { accent: '#ffffff', accentInk: '#111111' },
+      },
+    }).tokens;
+    expect([light.accent, light.accentInk]).toEqual(['#17171a', '#ffffff']);
+    expect([dark.accent, dark.accentInk]).toEqual(['#ffffff', '#111111']);
+    expect(light).not.toHaveProperty('dark');
+    expect(dark).not.toHaveProperty('dark');
+  });
+
   it('converts prices to and from Stripe minor units', () => {
     expect(toMinorUnits(1490, 'THB')).toBe(149000);
     expect(toMinorUnits(1490, 'JPY')).toBe(1490);

@@ -1,6 +1,6 @@
 import type { LearningCourseSummary } from '@lms/contracts';
 import { shop, type ThemeStructure } from '@lms/shop';
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 
 import { courseExtras } from './course-art';
 import {
@@ -174,7 +174,7 @@ export function MyCoursesPage({ preview, structure = themeStructure() }: SitePag
       extra={
         <p className="course-tile-actions">
           {course.progress?.currentRevisionCompleted ? (
-            <a href={`/certificates/${encodeURIComponent(course.slug)}`}>ดูใบประกาศนียบัตร</a>
+            <a href={courseHref(course)}>ดูคอร์สอีกครั้ง</a>
           ) : (
             <a href={continueHref(course)}>เรียนต่อ →</a>
           )}
@@ -197,9 +197,7 @@ export function MyCoursesPage({ preview, structure = themeStructure() }: SitePag
         {finished.length ? (
           <div className={`kit-grid kit-grid-${structure.card}`}>{finished.map(tile)}</div>
         ) : (
-          <p className="kit-empty-line">
-            ยังไม่มีคอร์สที่เรียนจบ เรียนให้ครบทุกบทเพื่อรับใบประกาศนียบัตร
-          </p>
+          <p className="kit-empty-line">ยังไม่มีคอร์สที่เรียนจบ</p>
         )}
         {!owned.length && state.status === 'ready' && (
           <p>
@@ -318,97 +316,6 @@ export function SearchPage({ preview }: SitePageProps) {
   );
 }
 
-interface SampleNotification {
-  id: string;
-  title: string;
-  body: string;
-  href: string;
-  when: string;
-}
-
-/** Sample notifications built from the learner's real catalog. */
-export function sampleNotifications(courses: LearningCourseSummary[]): SampleNotification[] {
-  const items: SampleNotification[] = [];
-  const owned = courses.filter((course) => course.access.allowed);
-  const learning = owned.find((course) => !course.progress?.currentRevisionCompleted);
-  if (learning)
-    items.push({
-      id: 'continue',
-      title: `เรียนต่อ: ${learning.title}`,
-      body: `คุณเรียนไปแล้ว ${learning.progress?.percent ?? 0}% บทถัดไปรออยู่`,
-      href: continueHref(learning),
-      when: 'วันนี้',
-    });
-  items.push({
-    id: 'reply',
-    title: 'ทีมงานตอบความคิดเห็นของคุณ',
-    body: 'มีคำตอบใหม่ในชุมชน',
-    href: '/community',
-    when: 'เมื่อวาน',
-  });
-  const fresh = courses.find((course) => !course.access.allowed);
-  if (fresh)
-    items.push({
-      id: 'new-course',
-      title: `คอร์สใหม่: ${fresh.title}`,
-      body: fresh.subtitle ?? fresh.description,
-      href: courseHref(fresh),
-      when: '3 วันก่อน',
-    });
-  const done = owned.find((course) => course.progress?.currentRevisionCompleted);
-  items.push({
-    id: 'certificate',
-    title: done ? `ใบประกาศนียบัตรพร้อมแล้ว: ${done.title}` : 'ใบประกาศนียบัตรของคุณ',
-    body: done ? 'ดาวน์โหลดหรือพิมพ์ได้ทันที' : 'เรียนให้ครบทุกบทเพื่อรับใบประกาศนียบัตร',
-    href: done ? `/certificates/${encodeURIComponent(done.slug)}` : '/certificates',
-    when: 'สัปดาห์นี้',
-  });
-  items.push({
-    id: 'live',
-    title: 'ไลฟ์ถาม-ตอบสด',
-    body: 'ดูวันเวลาในปฏิทินชุมชน',
-    href: '/community/calendar',
-    when: 'สัปดาห์นี้',
-  });
-  return items;
-}
-
-/** การแจ้งเตือน (sample list). */
-export function NotificationsPage({ preview }: SitePageProps) {
-  const state = useLearnerCatalog(preview?.catalog);
-  const items = sampleNotifications(allCourses(state.catalog));
-  const [read, setRead] = useState<Set<string>>(() => new Set());
-  return (
-    <SiteFrame className="kit-site-page">
-      <div className="kit-page kit-narrow">
-        <PageHead title="การแจ้งเตือน" sample>
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={() => setRead(new Set(items.map((item) => item.id)))}
-          >
-            อ่านทั้งหมดแล้ว
-          </button>
-        </PageHead>
-        <ul className="kit-notifications">
-          {items.map((item, index) => (
-            <li key={item.id} data-unread={(!read.has(item.id) && index < 2) || undefined}>
-              <a
-                href={item.href}
-                onClick={() => setRead((current) => new Set(current).add(item.id))}
-              >
-                <strong>{item.title}</strong>
-                <span>{item.body}</span>
-                <small>{item.when}</small>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </SiteFrame>
-  );
-}
-
 /** Bookmark toggle for a course or lesson (saved in this browser). */
 export function SaveButton({
   courseSlug,
@@ -502,23 +409,23 @@ export function SavedPage() {
   );
 }
 
+/** Shop answers. Keep them true for the courses on sale (access length, devices, emails). */
 const FAQ: Array<[string, string]> = [
   [
     'ซื้อคอร์สแล้วเข้าเรียนอย่างไร',
-    'ระบบส่งอีเมลเปิดใช้งานไปที่อีเมลที่ใช้ซื้อ กดลิงก์ในอีเมลเพื่อตั้งรหัสผ่าน แล้วเข้าสู่ระบบเพื่อเรียนได้ทันที',
+    'ระบบส่งอีเมลไปที่อีเมลที่ใช้ซื้อ ถ้าซื้อครั้งแรก กดลิงก์ในอีเมลเพื่อตั้งรหัสผ่านก่อน ถ้ามีบัญชีอยู่แล้ว เข้าสู่ระบบแล้วเรียนได้เลย',
   ],
   [
-    'ไม่ได้รับอีเมลเปิดใช้งาน',
-    'ตรวจในโฟลเดอร์จดหมายขยะ หรือขอส่งลิงก์ใหม่ได้ที่หน้าเข้าสู่ระบบ หากยังไม่ได้รับ ติดต่อเราพร้อมอีเมลที่ใช้ซื้อ',
+    'ไม่ได้รับอีเมลเข้าเรียน',
+    'ตรวจในโฟลเดอร์จดหมายขยะก่อน ถ้าไม่เจอ กด “ลืมรหัสผ่าน?” ที่หน้าเข้าสู่ระบบแล้วใส่อีเมลที่ใช้ซื้อ ระบบจะส่งลิงก์ตั้งรหัสผ่านให้ใหม่ ถ้ายังไม่ได้รับ ติดต่อเราพร้อมบอกอีเมลที่ใช้ซื้อ',
   ],
   [
-    'เรียนได้นานแค่ไหน',
-    'เรียนได้ตามระยะเวลาที่ระบุในหน้าคอร์ส ดูวันหมดสิทธิ์ได้ที่หน้าภาพรวมบัญชี',
+    'จ่ายครั้งเดียวเรียนได้นานแค่ไหน',
+    'เรียนได้ไม่มีวันหมดอายุ ไม่มีค่ารายเดือน กลับมาดูซ้ำได้ไม่จำกัดครั้ง',
   ],
-  ['ดูบนมือถือได้ไหม', 'ได้ทุกบท ระบบจำตำแหน่งวิดีโอล่าสุดให้เรียนต่อได้จากทุกอุปกรณ์'],
   [
-    'ได้ใบประกาศนียบัตรเมื่อไร',
-    'เมื่อเรียนครบทุกบทหลักของคอร์ส ใบประกาศจะแสดงที่หน้าใบประกาศนียบัตร',
+    'เรียนบนมือถือได้ไหม',
+    'ได้ ระบบจำบทและตำแหน่งวิดีโอล่าสุดไว้ เข้าสู่ระบบด้วยบัญชีเดิมแล้วเรียนต่อจากเครื่องไหนก็ได้',
   ],
   ['ลืมรหัสผ่าน', 'กด “ลืมรหัสผ่าน?” ที่หน้าเข้าสู่ระบบ ระบบจะส่งลิงก์ตั้งรหัสใหม่ทางอีเมล'],
 ];
@@ -528,7 +435,7 @@ export function HelpPage() {
   return (
     <SiteFrame className="kit-site-page">
       <div className="kit-page kit-narrow">
-        <PageHead title="ช่วยเหลือ" lead="คำถามที่พบบ่อย" sample />
+        <PageHead title="ช่วยเหลือ" lead="คำถามที่พบบ่อย" />
         <div className="kit-faq">
           {FAQ.map(([question, answer]) => (
             <details key={question}>
@@ -545,45 +452,23 @@ export function HelpPage() {
   );
 }
 
-/** ติดต่อเรา: the form is simulated; the email link is real (shop.config.json). */
+/** ติดต่อเรา: the shop has no message inbox, so this page only offers the real email address. */
 export function ContactPage() {
-  const [sent, setSent] = useState(false);
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setSent(true);
-  }
+  const email = shop.legal.contactEmail;
   return (
     <SiteFrame className="kit-site-page">
       <div className="kit-page kit-narrow">
-        <PageHead title="ติดต่อเรา" lead="ตอบกลับภายใน 1 วันทำการ" sample />
-        {sent ? (
-          <div className="kit-notice" role="status">
-            <p>ส่งข้อความแล้ว (ตัวอย่าง ยังไม่ได้ส่งจริง) หากเร่งด่วนส่งอีเมลถึงเราได้โดยตรง</p>
-            <button type="button" className="secondary-button" onClick={() => setSent(false)}>
-              ส่งข้อความอีกครั้ง
-            </button>
-          </div>
-        ) : (
-          <form className="kit-form" onSubmit={submit}>
-            <label>
-              ชื่อ
-              <input name="name" required autoComplete="name" />
-            </label>
-            <label>
-              อีเมล
-              <input name="email" type="email" required autoComplete="email" />
-            </label>
-            <label>
-              เรื่องที่ต้องการติดต่อ
-              <textarea name="message" required rows={5} />
-            </label>
-            <button type="submit" className="primary-button">
-              ส่งข้อความ
-            </button>
-          </form>
-        )}
+        <PageHead
+          title="ติดต่อเรา"
+          lead="มีคำถามเรื่องคอร์สหรือการชำระเงิน ส่งอีเมลหาเราได้เลย ถ้าเป็นเรื่องการซื้อ ช่วยบอกอีเมลที่ใช้ซื้อมาด้วย"
+        />
         <p>
-          อีเมล: <a href={`mailto:${shop.legal.contactEmail}`}>{shop.legal.contactEmail}</a>
+          อีเมล: <strong>{email}</strong>
+        </p>
+        <p>
+          <a className="primary-button" href={`mailto:${email}`}>
+            ส่งอีเมลถึงเรา
+          </a>
         </p>
       </div>
     </SiteFrame>
@@ -595,7 +480,10 @@ function certificateDate(course: LearningCourseSummary): string {
   return new Date(done ?? Date.now()).toLocaleDateString('th-TH', { dateStyle: 'long' });
 }
 
-/** ใบประกาศนียบัตร: finished courses get a printable certificate (simulated design). */
+/**
+ * ใบประกาศนียบัตร: a printable certificate for finished courses (simulated design, no learner
+ * name yet). No menu links here until the shop decides to offer certificates.
+ */
 export function CertificatesPage({
   preview,
   slug = null,

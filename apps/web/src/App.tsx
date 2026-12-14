@@ -24,7 +24,6 @@ import {
   ContactPage,
   HelpPage,
   MyCoursesPage,
-  NotificationsPage,
   SavedPage,
   SearchPage,
 } from './site-pages';
@@ -119,7 +118,6 @@ function AppRoute() {
 export function learnerSitePage(pathname: string) {
   if (pathname === '/my-courses') return <MyCoursesPage />;
   if (pathname === '/search') return <SearchPage />;
-  if (pathname === '/notifications') return <NotificationsPage />;
   if (pathname === '/saved') return <SavedPage />;
   if (pathname === '/certificates') return <CertificatesPage />;
   const certificate = /^\/certificates\/([a-zA-Z0-9][a-zA-Z0-9_-]*)\/?$/.exec(pathname);
@@ -240,7 +238,7 @@ export function LearningApplication() {
     );
   }
   if (view === 'public-detail' && publicDetailSlug) {
-    return <PublicCourseDetail slug={publicDetailSlug} signedIn />;
+    return <PublicCourseDetail slug={publicDetailSlug} signedIn shopOwner={workspaceAllowed} />;
   }
   if (view === 'learn' && course) {
     return (

@@ -89,7 +89,6 @@ export function AccountMenu() {
             โปรไฟล์ของฉัน
           </a>
           <a href="/my-courses">คอร์สของฉัน</a>
-          <a href="/certificates">ใบประกาศนียบัตร</a>
           <a href="/saved">รายการที่บันทึกไว้</a>
           <a href="/account/settings">ตั้งค่าบัญชี</a>
           <a href="/account">ภาพรวมบัญชี</a>

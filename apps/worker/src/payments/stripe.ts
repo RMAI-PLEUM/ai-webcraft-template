@@ -108,6 +108,8 @@ export type CheckoutRequest = {
   currency: string;
   locale: string;
   productName: string;
+  /** What the buyer gets. Stripe shows it with the product. */
+  productDetails?: string;
   successUrl: string;
   cancelUrl: string;
   metadata: Record<string, string>;
@@ -158,6 +160,8 @@ export function checkoutForm(input: Omit<CheckoutRequest, 'secretKey'>): URLSear
     form.set(`payment_intent_data[metadata][${key}]`, value);
   }
   if (input.customerEmail) form.set('customer_email', input.customerEmail);
+  if (input.productDetails)
+    form.set('line_items[0][price_data][product_data][description]', input.productDetails);
   if (input.images?.product)
     form.set('line_items[0][price_data][product_data][images][0]', input.images.product);
   if (input.brand) applyBrand(form, input.brand, input.images?.icon);
@@ -168,16 +172,17 @@ type StripeAnswer = { url?: unknown; error?: { param?: unknown; code?: unknown }
 
 /**
  * Creates the payment page. The shop's look is never allowed to stop a sale: when Stripe answers
- * 400, the same order is sent again without the images, then without any branding at all.
+ * 400, the same order is sent again without the images, then with nothing but the order itself.
  */
 export async function createStripeCheckout(
   input: CheckoutRequest,
   onLookRefused: (reason: string) => void = () => undefined,
 ): Promise<string> {
-  const { secretKey, brand, images, ...order } = input;
-  const looks: Pick<CheckoutRequest, 'brand' | 'images'>[] = [{}];
-  if (brand) looks.unshift({ brand });
-  if (images?.icon || images?.product) looks.unshift({ ...(brand ? { brand } : {}), images });
+  const { secretKey, brand, images, productDetails, ...order } = input;
+  const words = { ...(brand ? { brand } : {}), ...(productDetails ? { productDetails } : {}) };
+  const looks: Pick<CheckoutRequest, 'brand' | 'images' | 'productDetails'>[] = [{}];
+  if (Object.keys(words).length) looks.unshift(words);
+  if (images?.icon || images?.product) looks.unshift({ ...words, images });
 
   for (const [index, look] of looks.entries()) {
     const response = await fetch(`${STRIPE_API}/checkout/sessions`, {
