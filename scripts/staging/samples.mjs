@@ -21,6 +21,8 @@ import { pathToFileURL } from 'node:url';
 import { buildSamples, courses, q, uploads } from '../sample-data/samples.mjs';
 import { SetupError, cloudflareError } from './cloud.mjs';
 import { STAGING, parseArguments } from './lib.mjs';
+// Not `await import()`: setup.mjs imports this file too, and the two would wait for each other.
+import { inspect } from './setup.mjs';
 import * as project from './wrangler.mjs';
 
 const list = (values) => values.map(q).join(',');
@@ -256,7 +258,6 @@ export async function runSamples(argv, overrides = {}) {
   if (!['', 'add', 'remove'].includes(action))
     throw new SetupError('ใช้ได้แค่ pnpm staging:samples, add หรือ remove');
   const options = parseArguments(rest, { flags: [], values: ['yes', 'account'] });
-  const { inspect } = await import('./setup.mjs');
   const context = await inspect({ ...deps, options }, STAGING);
   context.address = context.config.PUBLIC_APP_URL.replace(/\/$/, '');
   if (!context.workerExists || !context.address.startsWith('https://'))

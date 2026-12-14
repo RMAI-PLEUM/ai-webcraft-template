@@ -1,6 +1,18 @@
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import {
+  cpSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 
@@ -120,6 +132,55 @@ describe('the sample shop on the test site', () => {
     expect(left.some((key) => key.includes('c-coffee'))).toBe(false);
     expect(db.prepare(`SELECT id FROM entitlement WHERE id = 'bought'`).all()).toHaveLength(1);
     expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+  });
+});
+
+/**
+ * The commands as the owner runs them: a process of their own, because two scripts that wait for
+ * each other while loading only hang there. The copy has a Wrangler that is signed out, so nothing
+ * reaches Cloudflare.
+ */
+describe('the commands in a terminal', () => {
+  const start = (command: string) => {
+    const [script = '', ...args] = command.split(' ');
+    const folder = realpathSync.native(mkdtempSync(join(tmpdir(), 'shop-commands-')));
+    try {
+      const scripts = fileURLToPath(new URL('../', import.meta.url));
+      cpSync(scripts, join(folder, 'scripts'), {
+        recursive: true,
+        filter: (path) => statSync(path).isDirectory() || path.endsWith('.mjs'),
+      });
+      const wrangler = join(folder, 'apps', 'worker', 'node_modules', 'wrangler');
+      mkdirSync(join(wrangler, 'bin'), { recursive: true });
+      writeFileSync(join(wrangler, 'package.json'), '{"name":"wrangler"}');
+      writeFileSync(
+        join(wrangler, 'bin', 'wrangler.js'),
+        `console.log(JSON.stringify({ loggedIn: false }));`,
+      );
+      const site = { name: 'mali-cake', vars: { APP_NAME: 'mali-cake' } };
+      writeFileSync(
+        join(folder, 'apps', 'worker', 'wrangler.jsonc'),
+        JSON.stringify({ env: { staging: site, production: site } }),
+      );
+      return spawnSync(process.execPath, [join(folder, 'scripts', 'staging', script), ...args], {
+        encoding: 'utf8',
+        timeout: 20_000,
+      });
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  };
+
+  it.each([
+    'samples.mjs',
+    'samples.mjs add',
+    'samples.mjs remove',
+    'samples.mjs remove --yes https://mali-cake.sample-shop.workers.dev',
+    'setup.mjs',
+  ])('%s gets as far as asking for the Cloudflare sign-in', (command) => {
+    const { status, stderr } = start(command);
+    expect(stderr).toContain('ยังไม่ได้ล็อกอิน Cloudflare');
+    expect(status).toBe(3);
   });
 });
 
