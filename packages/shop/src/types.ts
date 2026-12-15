@@ -85,6 +85,8 @@ export type CourseExtras = {
   poster?: string;
   /** 16:9 landscape cover (title designed into the art), used by heroes and cards. */
   cover?: string;
+  /** A tall sales poster (any height, about 1080 wide), shown whole on the class page. */
+  longPoster?: string;
   /** Promo picture in the middle of the payment page (about square). Uses the cover when missing. */
   checkoutImage?: string;
   /** What the buyer gets, shown with the price on the payment page. Stripe joins its lines into one paragraph. */

@@ -26,6 +26,7 @@
     "staging:samples": "node scripts/staging/samples.mjs",
     "staging:setup": "node scripts/staging/setup.mjs",
     "staging:stripe": "node scripts/staging/stripe.mjs",
+    "staging:test-mail": "node scripts/staging/test-mail.mjs",
     "stripe:connect": "node scripts/stripe/connect.mjs",
     "stripe:listen": "node scripts/stripe/listen.mjs",
     "test": "vitest run",

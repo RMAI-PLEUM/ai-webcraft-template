@@ -9,6 +9,7 @@ import { demoReadOnly } from './demo/demo-mode';
 import { registerAccessRoutes } from './access/routes';
 import { registerAuthRoutes } from './auth/routes';
 import { registerOwnerSetupRoute } from './auth/owner-routes';
+import { registerTestMailRoute } from './communication/test-mail';
 import { freeRegistrationAllowed } from './auth/better-auth';
 import { registerCourseRoutes } from './course/routes';
 import { registerCourseEditorRoutes } from './course/editor-routes';
@@ -143,6 +144,7 @@ app.get('/health/ready', async (context) => {
 
 registerAuthRoutes(app);
 registerOwnerSetupRoute(app);
+registerTestMailRoute(app);
 registerPaymentRoutes(app);
 registerAccessRoutes(app);
 registerCourseRoutes(app);

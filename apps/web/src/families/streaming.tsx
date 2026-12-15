@@ -3,6 +3,7 @@ import { shop, type ThemeStructure } from '@lms/shop';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
 import { courseExtras, formatMinutes, lessonMinutes } from '../course-art';
+import { InstructorCard } from '../InstructorCard';
 import { useLessonSession } from '../lesson-session';
 import { SaveButton } from '../site-pages';
 import { SiteFrame } from '../SiteFrame';
@@ -469,6 +470,13 @@ export function StreamingHome(props: HomeProps) {
       {structure.hero === 'billboard' && <Billboard course={featured} {...props} />}
       {(structure.hero === 'split' || onlyOne) && <SplitHero course={featured} {...props} />}
       {structure.hero === 'carousel' && <Carousel courses={courses} {...props} />}
+      {onlyOne && (
+        // One course: what it teaches and who teaches it, instead of a row with a single card.
+        <div className="stream-only-course">
+          <CourseExtrasSections slug={featured.slug} only={['outcomes', 'audience']} />
+          <InstructorCard />
+        </div>
+      )}
       <div className="stream-shelves">
         {ranked && <RankedShelf courses={courses} onOpen={onOpen} />}
         {inProgress.length > 0 && (
@@ -476,18 +484,20 @@ export function StreamingHome(props: HomeProps) {
             {inProgress.map((course) => tile(course, true))}
           </Shelf>
         )}
-        <Shelf
-          title="คอร์สทั้งหมด"
-          layout={layout}
-          shape={shape}
-          action={
-            <a className="stream-see-all" href="/courses">
-              ดูทั้งหมด
-            </a>
-          }
-        >
-          {courses.map((course) => tile(course))}
-        </Shelf>
+        {!onlyOne && (
+          <Shelf
+            title="คอร์สทั้งหมด"
+            layout={layout}
+            shape={shape}
+            action={
+              <a className="stream-see-all" href="/courses">
+                ดูทั้งหมด
+              </a>
+            }
+          >
+            {courses.map((course) => tile(course))}
+          </Shelf>
+        )}
         {lessons.length > 0 && (
           <Shelf title="บทเรียนใหม่" layout={layout} shape="landscape">
             {lessons.map((item) => (

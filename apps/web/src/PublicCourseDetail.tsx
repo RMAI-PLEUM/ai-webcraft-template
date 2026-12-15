@@ -18,6 +18,7 @@ import {
 } from './public-catalog';
 import { CoursePrice } from './PublicDiscovery';
 import { courseExtras, formatMinutes } from './course-art';
+import { InstructorCard } from './InstructorCard';
 import {
   OutlineDialog,
   outlineStats,
@@ -207,6 +208,8 @@ export function PublicCourseView({
         publicView={{
           header: <PublicHeader signedIn={signedIn} loginHref={loginHref} />,
           coverUrl: publicCourseArtUrl(course),
+          longPoster: courseExtras(course.slug).longPoster ?? null,
+          instructor: <InstructorCard />,
           badge: course.category ?? 'คอร์สออนไลน์',
           facts: [...outlineStats(outline).slice(2), `สอนโดย ${shop.instructor.name}`],
           price: (course.comingSoon || course.price != null) && (

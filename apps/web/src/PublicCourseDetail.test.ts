@@ -90,6 +90,10 @@ describe('signed-out course page', () => {
     expect(html).not.toContain('เริ่มเรียน');
     expect(html).not.toContain('/api/learning/courses');
     expect(html).toContain('next-module-free');
+    expect(html).toContain('shop-instructor');
+    expect(html).toContain(shop.instructor.name);
+    // No long poster for a course without one in shop.config.json.
+    expect(html).not.toContain('next-long-poster');
   });
 
   const page = (viewer: { signedIn: boolean; paid?: boolean; shopOwner?: boolean }) =>
