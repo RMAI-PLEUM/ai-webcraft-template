@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, rmSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 import type { ShopConfig } from '@lms/shop';
 import type { Plugin } from 'vite';
@@ -62,11 +63,27 @@ export function shopManifest(shop: PageShop): string {
   return `${JSON.stringify(manifest, null, 2)}\n`;
 }
 
+/**
+ * Whether shop.config.json still shows the template's sample pictures (`/sample/...`). Once it does
+ * not, the build leaves the folder out, so the sample art is not published with the owner's shop.
+ */
+export function usesSamplePictures(configText: string): boolean {
+  return /"\/sample\//.test(configText);
+}
+
 /** Reads shop.config.json, so the page and the home-screen icon never keep the template's name. */
 export function shopDetails(): Plugin {
   const read = () => JSON.parse(readFileSync(CONFIG, 'utf8')) as PageShop;
+  let outDir = '';
   return {
     name: 'shop-details',
+    configResolved(config) {
+      outDir = resolve(config.root, config.build.outDir);
+    },
+    closeBundle() {
+      if (outDir && !usesSamplePictures(readFileSync(CONFIG, 'utf8')))
+        rmSync(resolve(outDir, 'sample'), { recursive: true, force: true });
+    },
     transformIndexHtml: (html) => shopPage(html, read()),
     configureServer(server) {
       server.middlewares.use('/manifest.webmanifest', (_request, response) => {

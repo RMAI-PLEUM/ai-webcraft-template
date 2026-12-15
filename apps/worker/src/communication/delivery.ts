@@ -73,7 +73,7 @@ function courseLabel(courses: CommunicationCourse[]): string {
   return `${courses[0]!.title} และอีก ${courses.length - 1} คอร์ส`;
 }
 
-function brandedMailHtml(input: {
+export function brandedMailHtml(input: {
   /** Absolute origin of the shop, used for the logo image. */
   origin: string;
   action: string;

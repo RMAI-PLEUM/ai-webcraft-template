@@ -37,7 +37,7 @@ export function validateShopConfig(input: ShopConfig): ShopConfig {
     problems.push('legal.reviewed must be true or false');
   if (!input.instructor?.name?.trim()) problems.push('instructor.name is empty');
   for (const [slug, extras] of Object.entries(input.courses ?? {})) {
-    for (const key of ['poster', 'cover', 'checkoutImage'] as const) {
+    for (const key of ['poster', 'cover', 'checkoutImage', 'longPoster'] as const) {
       const path = extras[key];
       if (path !== undefined && !/^\/[^/]/.test(path))
         problems.push(`courses.${slug}.${key} must be a site path starting with /`);

@@ -97,6 +97,10 @@ describe('A: สตรีมมิ่ง family', () => {
     });
     expect(html).toContain('class="stream-split"');
     expect(html).not.toContain('stream-ranked');
+    // What it teaches and who teaches it, instead of a row holding the same single course.
+    expect(html).toContain('class="stream-only-course"');
+    expect(html).toContain('shop-instructor');
+    expect(html).not.toContain('คอร์สทั้งหมด');
   });
 
   it('A4 has a carousel with arrows, thumbnail tabs and a pause button, then a 4-column grid', () => {

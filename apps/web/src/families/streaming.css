@@ -1416,3 +1416,22 @@
   top: 6px;
   right: 6px;
 }
+
+/* A3 with one course: what it teaches and who teaches it, under the hero. */
+.stream-only-course {
+  display: grid;
+  gap: 24px;
+  margin: 0 auto;
+  padding: 8px clamp(16px, 4vw, 56px) 0;
+  max-width: 1280px;
+}
+
+.stream-only-course .kit-extras {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+}
+
+.stream-only-course .shop-instructor {
+  margin-top: 0;
+}

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
-import { shopManifest, shopPage } from '../shop-page';
+import { shopManifest, shopPage, usesSamplePictures } from '../shop-page';
 
 const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const shop = {
@@ -44,5 +44,16 @@ describe('the shop name outside the app', () => {
       '/app-icons/mine-512.png',
       '/app-icons/mine-512.png',
     ]);
+  });
+
+  it('leaves the sample pictures out once the shop no longer shows any of them', () => {
+    expect(
+      usesSamplePictures(
+        readFileSync(new URL('../../../shop.config.json', import.meta.url), 'utf8'),
+      ),
+    ).toBe(true);
+    expect(usesSamplePictures('{"courses":{"mine":{"cover":"/sample/covers/a.webp"}}}')).toBe(true);
+    expect(usesSamplePictures('{"courses":{"mine":{"cover":"/courses/mine.webp"}}}')).toBe(false);
+    expect(usesSamplePictures('{"tagline":"a sample/ of my work"}')).toBe(false);
   });
 });

@@ -30,6 +30,10 @@ export interface OverviewPublicView {
   lessonTag: (lessonId: string) => ReactNode;
   moduleTag?: (lessonIds: string[]) => ReactNode;
   onLesson: (lessonId: string) => void;
+  /** A tall sales poster (`courses.<slug>.longPoster`), shown whole under the description. */
+  longPoster?: string | null;
+  /** Who teaches, shown before the questions. */
+  instructor?: ReactNode;
 }
 
 interface Props {
@@ -333,6 +337,15 @@ export function LmsNextCourseOverview({
             <p>{course.description}</p>
           </section>
         )}
+        {publicView?.longPoster && (
+          <figure className="next-long-poster">
+            <img
+              src={publicView.longPoster}
+              alt={`รายละเอียดคอร์ส ${course.title}`}
+              loading="lazy"
+            />
+          </figure>
+        )}
         {pageContent && pageContent.benefits.length > 0 && (
           <section className="next-course-benefits" aria-labelledby="next-benefits-title">
             <h2 id="next-benefits-title">ได้อะไรบ้าง</h2>
@@ -401,6 +414,7 @@ export function LmsNextCourseOverview({
             />
           ))}
         </section>
+        {publicView?.instructor}
         {pageContent && pageContent.faq.length > 0 && (
           <section className="next-course-faq" aria-labelledby="next-course-faq-title">
             <h2 id="next-course-faq-title">คำถามที่พบบ่อย</h2>

@@ -40,6 +40,30 @@ describe('course overview curriculum', () => {
     expect(html).not.toContain('<details');
   });
 
+  it('shows a long sales poster whole under the description on the class page', () => {
+    const html = renderToStaticMarkup(
+      createElement(LmsNextCourseOverview, {
+        course: demoCourse,
+        progress: null,
+        onBack: vi.fn(),
+        onStart: vi.fn(),
+        publicView: {
+          header: null,
+          coverUrl: null,
+          badge: 'คอร์สออนไลน์',
+          facts: [],
+          price: null,
+          actions: null,
+          lessonTag: () => null,
+          onLesson: vi.fn(),
+          longPoster: '/brand/long-poster.webp',
+        },
+      }),
+    );
+    expect(html).toContain('<figure class="next-long-poster"><img src="/brand/long-poster.webp"');
+    expect(html.indexOf('next-long-poster')).toBeLessThan(html.indexOf('next-curriculum'));
+  });
+
   it('animates the panel but disables transitions for reduced motion', () => {
     const styles = readFileSync(new URL('./lms-next.css', import.meta.url), 'utf8');
     expect(styles).toMatch(/\.next-module-panel\s*\{[^}]*grid-template-rows:\s*0fr/s);

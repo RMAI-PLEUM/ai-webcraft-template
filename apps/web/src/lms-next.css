@@ -3422,3 +3422,58 @@ html[data-lms-next='true'] .next-auth-card .recovery-challenge.has-widget {
   margin: 0;
   color: var(--next-muted);
 }
+
+/* The teacher card (InstructorCard) and the long sales poster, on class pages and one-course homes. */
+.shop-instructor {
+  display: flex;
+  gap: clamp(16px, 3vw, 28px);
+  align-items: flex-start;
+  margin-top: 56px;
+  padding: clamp(24px, 3vw, 38px);
+  border: 1px solid var(--next-line, rgba(127, 127, 127, 0.25));
+  border-radius: 32px;
+  background: var(--next-surface, transparent);
+}
+
+.shop-instructor-photo {
+  flex: none;
+  width: clamp(88px, 14vw, 132px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.shop-instructor h2 {
+  margin: 0 0 4px;
+  font-size: 24px;
+}
+
+.shop-instructor-label,
+.shop-instructor-title {
+  margin: 0 0 6px;
+  opacity: 0.75;
+}
+
+.shop-instructor-bio {
+  margin: 12px 0 0;
+  max-width: 70ch;
+  line-height: 1.7;
+}
+
+.next-long-poster {
+  margin: 56px auto 0;
+  max-width: 760px;
+}
+
+.next-long-poster img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 24px;
+}
+
+@media (max-width: 560px) {
+  .shop-instructor {
+    flex-direction: column;
+  }
+}
