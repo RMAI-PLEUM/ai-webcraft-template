@@ -10,8 +10,10 @@
  *   pnpm staging:samples remove --yes <address>   remove them
  *
  * Removing only takes what came from the template. A sample course the owner has changed is theirs
- * and stays. One that somebody has bought or been given is only hidden, the same as the delete
- * button in the shop, so its history stays whole. The real shop never gets samples.
+ * and stays. Test purchases do not keep a sample: the test site only takes Stripe test payments,
+ * and a course bought there while trying the shop (chapter 8) must not stay next to the owner's
+ * own courses. One that somebody was given by hand or invited to is only hidden, the same as the
+ * delete button in the shop, until that access ends. The real shop never gets samples.
  */
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -121,8 +123,8 @@ export async function readSamples(context) {
         OR EXISTS (SELECT 1 FROM course_storefront s WHERE s.course_id = c.id AND s.updated_at <> c.created_at)
       ) AS changed,
       (EXISTS (SELECT 1 FROM entitlement e WHERE e.resource_type = 'COURSE' AND e.resource_id = c.id
-          AND e.id NOT LIKE 'sample-%')
-        OR EXISTS (SELECT 1 FROM purchase_resource_intent i WHERE i.resource_id = c.id)
+          AND e.id NOT LIKE 'sample-%' AND e.source_type <> 'PURCHASE'
+          AND e.status IN ('ACTIVE', 'SUSPENDED'))
         OR EXISTS (SELECT 1 FROM member_invitation v WHERE v.course_id = c.id)
       ) AS used
     FROM course c WHERE c.id IN (${COURSES}) ORDER BY c.sort_order`,
@@ -130,9 +132,27 @@ export async function readSamples(context) {
   const deleted = ({ status }) => status === 'ARCHIVED';
   return {
     remove: found.filter((course) => !course.used && (deleted(course) || !course.changed)),
-    hide: found.filter((course) => course.used && !deleted(course) && !course.changed),
+    hide: found.filter((course) => course.used && (deleted(course) || !course.changed)),
     keep: found.filter((course) => !deleted(course) && course.changed),
   };
+}
+
+/**
+ * After a release: one line when sample courses that can go still sit next to the owner's own
+ * published courses, so the branded shop does not keep the template's.
+ */
+export async function remindSamples(context, { log }) {
+  const { remove } = await readSamples(context);
+  if (!remove.length) return false;
+  const [{ own = 0 } = {}] = await rows(
+    context,
+    `SELECT count(*) AS own FROM course WHERE id NOT IN (${COURSES}) AND status = 'PUBLISHED'`,
+  );
+  if (!own) return false;
+  log(
+    `· ยังมีคอร์สตัวอย่าง ${remove.length} คอร์สปนกับคอร์สของคุณ ลบด้วย pnpm staging:samples remove --yes ${context.address}`,
+  );
+  return true;
 }
 
 const removeCourses = (ids) => {
@@ -216,11 +236,12 @@ export async function removeSamples(context, { log, project: { tail }, now = Dat
   const { api } = context;
   const { remove, hide, keep } = await readSamples(context);
   const ids = (found) => found.map(({ id }) => id);
+  const shown = hide.filter(({ status }) => status !== 'ARCHIVED');
   await execute(
     context,
     [
       ...(remove.length ? removeCourses(ids(remove)) : []),
-      ...(hide.length ? hideCourses(ids(hide), new Date(now()).toISOString()) : []),
+      ...(shown.length ? hideCourses(ids(shown), new Date(now()).toISOString()) : []),
       ...removePosts,
     ].join('\n'),
     tail,
@@ -245,7 +266,10 @@ export async function removeSamples(context, { log, project: { tail }, now = Dat
 
 function report({ hide, keep }, log) {
   const names = (found) => found.map(({ title }) => `  ${title}`).join('\n');
-  if (hide.length) log(`· มีคนซื้อหรือได้สิทธิ์แล้ว จึงซ่อนจากร้านแทนการลบ:\n${names(hide)}`);
+  if (hide.length)
+    log(
+      `· มีคนได้สิทธิ์จากหลังบ้านหรือคำเชิญ จึงซ่อนจากร้านแทนการลบ (ถอนสิทธิ์ในหลังบ้านแล้วรันคำสั่งเดิมอีกครั้งเพื่อลบ):\n${names(hide)}`,
+    );
   if (keep.length)
     log(`· คุณแก้ไว้แล้ว จึงไม่แตะ (ไม่ใช้แล้วลบได้จากปุ่ม "ลบ" ในหลังบ้าน):\n${names(keep)}`);
 }

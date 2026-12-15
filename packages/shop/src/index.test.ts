@@ -57,6 +57,22 @@ describe('shop config', () => {
     ).toThrow(/courses.demo.poster/);
   });
 
+  it('takes an empty contact email or a real one, and the two new switches as true or false', () => {
+    const legal = (contactEmail: string) => ({ ...shop, legal: { ...shop.legal, contactEmail } });
+    expect(() => validateShopConfig(legal(''))).not.toThrow();
+    expect(() => validateShopConfig(legal('hello@shop.example'))).not.toThrow();
+    expect(() => validateShopConfig(legal('line: @shop'))).toThrow(/legal.contactEmail/);
+    expect(() =>
+      validateShopConfig({ ...shop, legal: { ...shop.legal, reviewed: 'yes' as never } }),
+    ).toThrow(/legal.reviewed/);
+    expect(() =>
+      validateShopConfig({
+        ...shop,
+        features: { ...shop.features, certificates: 'on' as never },
+      }),
+    ).toThrow(/features.certificates/);
+  });
+
   it('applies colour and font overrides on top of the theme', () => {
     const theme = activeTheme({
       ...shop,

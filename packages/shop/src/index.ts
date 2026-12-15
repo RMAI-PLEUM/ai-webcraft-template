@@ -25,10 +25,16 @@ export function validateShopConfig(input: ShopConfig): ShopConfig {
   if (!input.shopName.trim()) problems.push('shopName is empty');
   if (!isThemeCode(input.theme)) problems.push(`theme must be one of ${THEME_CODES.join(', ')}`);
   if (!/^[A-Z]{3}$/.test(input.currency)) problems.push('currency must be a 3-letter code');
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(input.legal.contactEmail))
-    problems.push('legal.contactEmail is not an email address');
+  // Empty is allowed: a shop without its own address yet shows no email instead of a made-up one.
+  const contactEmail = input.legal.contactEmail.trim();
+  if (contactEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail))
+    problems.push('legal.contactEmail must be an email address or empty');
   if (typeof input.features?.community !== 'boolean')
     problems.push('features.community must be true or false');
+  if (!['boolean', 'undefined'].includes(typeof input.features?.certificates))
+    problems.push('features.certificates must be true or false');
+  if (!['boolean', 'undefined'].includes(typeof input.legal.reviewed))
+    problems.push('legal.reviewed must be true or false');
   if (!input.instructor?.name?.trim()) problems.push('instructor.name is empty');
   for (const [slug, extras] of Object.entries(input.courses ?? {})) {
     for (const key of ['poster', 'cover', 'checkoutImage'] as const) {

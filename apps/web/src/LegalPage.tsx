@@ -6,11 +6,18 @@ import {
   legalDocuments,
   legalEffectiveDate,
   legalSampleNotice,
+  legalSampleNoticeShown,
   type LegalDocumentKind,
 } from './legal';
 import './legal.css';
 
-export function LegalPage({ kind }: { kind: LegalDocumentKind }) {
+export function LegalPage({
+  kind,
+  showSampleNotice = legalSampleNoticeShown(),
+}: {
+  kind: LegalDocumentKind;
+  showSampleNotice?: boolean;
+}) {
   const document = legalDocuments[kind];
   useEffect(() => {
     const previousTitle = window.document.title;
@@ -28,7 +35,15 @@ export function LegalPage({ kind }: { kind: LegalDocumentKind }) {
       <header className="legal-header">
         <ShopBrand href="/" label={`${shop.shopName} กลับหน้าแรก`} />
         <div className="legal-header-actions">
-          <a href={`mailto:${shop.legal.contactEmail}`}>ติดต่อเรา</a>
+          <a
+            href={
+              shop.legal.contactEmail.trim()
+                ? `mailto:${shop.legal.contactEmail.trim()}`
+                : '/contact'
+            }
+          >
+            ติดต่อเรา
+          </a>
           <ThemeToggle />
         </div>
       </header>
@@ -41,10 +56,12 @@ export function LegalPage({ kind }: { kind: LegalDocumentKind }) {
             Terms
           </a>
         </nav>
-        <aside className="legal-draft-note" role="note">
-          <span>ตัวอย่าง</span>
-          <p>{legalSampleNotice}</p>
-        </aside>
+        {showSampleNotice && (
+          <aside className="legal-draft-note" role="note">
+            <span>ตัวอย่าง</span>
+            <p>{legalSampleNotice}</p>
+          </aside>
+        )}
         <div className="legal-intro">
           <p className="legal-eyebrow">
             {shop.shopName} / {document.english}

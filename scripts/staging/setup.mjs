@@ -60,7 +60,7 @@ import {
   writeSettings,
 } from './lib.mjs';
 import { openInBrowser, servePage } from './page.mjs';
-import { addSamples } from './samples.mjs';
+import { addSamples, remindSamples } from './samples.mjs';
 import * as project from './wrangler.mjs';
 
 const R2_NAMES = ['R2_ACCESS_KEY_ID', 'R2_SECRET_ACCESS_KEY'];
@@ -237,6 +237,22 @@ async function printPlan(context, log) {
  * The database, the clip storage, the bot check and the random secret. Everything that exists is
  * kept. `context.mayMove` allows a new address while the old one was never online.
  */
+/**
+ * Stripe cannot fetch pictures from this computer, so the local shop's test payment page borrows
+ * the demo site's logo and course pictures. Shops whose wrangler.jsonc predates the setting keep
+ * a payment page without pictures, as before.
+ */
+function showDemoPicturesLocally(project, address) {
+  const text = project.readConfig();
+  let next;
+  try {
+    next = writeSettings(text, 'local', { CHECKOUT_IMAGE_SITE_URL: address });
+  } catch {
+    return; // No CHECKOUT_IMAGE_SITE_URL in the local section: an older shop.
+  }
+  if (next !== text) project.writeConfig(next);
+}
+
 export async function createResources(context, deps) {
   const { api, account, config, place, secretNames, address } = context;
   const { project, options, log } = deps;
@@ -284,6 +300,7 @@ export async function createResources(context, deps) {
     save({ database_id: id });
   }
   save({ APP_NAME: config.APP_NAME, PUBLIC_APP_URL: address, R2_ACCOUNT_ID: account.id });
+  if (place === STAGING) showDemoPicturesLocally(project, address);
   if (place === STAGING && isPlaceholder(config.MAIL_FROM))
     save({ MAIL_FROM: testMailFrom(config.APP_NAME) });
   log('✓ ฐานข้อมูล');
@@ -598,6 +615,8 @@ export async function runSetup(argv, overrides = {}) {
           `! ${error.message}\n  เว็บใช้งานได้แล้ว ใส่ร้านตัวอย่างทีหลังได้ด้วย pnpm staging:samples add`,
         ),
       );
+    // A reminder only: the release is done whatever this finds.
+    else if (before === 'active') await remindSamples(context, deps).catch(() => false);
     await page.finish({ email: config.MAIL_TEST_RECIPIENT_EMAIL, owner });
     log(
       owner === 'active'

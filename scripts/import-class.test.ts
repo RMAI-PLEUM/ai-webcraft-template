@@ -5,7 +5,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 // @ts-expect-error plain JavaScript module
-import { buildClass } from './import-class.mjs';
+import { buildClass, confirmedSite } from './import-class.mjs';
+import { PRODUCTION, STAGING } from './staging/lib.mjs';
 
 const migrations = new URL('../packages/db/migrations/', import.meta.url);
 let folder: string;
@@ -159,5 +160,33 @@ describe('importing a ready-made class', () => {
     const path = join(folder, '01 ข้อมูลคลาส/ข้อมูลทั้งคลาส.json');
     writeFileSync(path, readFileSync(path, 'utf8').replace('sheet.pdf', 'sheet.docx'));
     expect(() => build()).toThrow('sheet.docx');
+  });
+});
+
+describe('which shop gets the class', () => {
+  const site = (url: string, workerExists = true) => ({
+    config: { PUBLIC_APP_URL: url },
+    workerExists,
+  });
+
+  it('fills the real shop only at the address in wrangler.jsonc', () => {
+    expect(
+      confirmedSite(site('https://shop.example.com'), 'https://shop.example.com/', PRODUCTION),
+    ).toBe('https://shop.example.com');
+    expect(() =>
+      confirmedSite(site('https://shop.example.com'), 'https://demo.example.com', PRODUCTION),
+    ).toThrow('The real shop is https://shop.example.com; nothing was changed.');
+    expect(() => confirmedSite(site('https://shop.example.com'), undefined, PRODUCTION)).toThrow(
+      'nothing was changed',
+    );
+  });
+
+  it('refuses a real shop or test site that is not online yet', () => {
+    expect(() =>
+      confirmedSite(site('https://REPLACE_WITH_DOMAIN'), 'https://REPLACE_WITH_DOMAIN', PRODUCTION),
+    ).toThrow('The real shop is not online yet (pnpm production:setup)');
+    expect(() =>
+      confirmedSite(site('https://demo.example.com', false), 'https://demo.example.com', STAGING),
+    ).toThrow('The test site is not online yet (pnpm staging:setup)');
   });
 });

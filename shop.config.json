@@ -158,6 +158,7 @@
     "businessName": "ทำเป็น",
     "contactEmail": "support@example.com",
     "address": "",
-    "lastUpdated": "2026-12-07"
+    "lastUpdated": "2026-12-07",
+    "reviewed": false
   }
 }

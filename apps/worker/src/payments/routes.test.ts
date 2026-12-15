@@ -275,6 +275,42 @@ describe('simulated checkout for local template previews', () => {
     ).toBe(404);
   });
 
+  it('borrows the demo site pictures for a local test Checkout, and only there', async () => {
+    const fixture = setup();
+    fixture.sqlite.exec('PRAGMA foreign_keys = OFF');
+    fixture.sqlite.exec(`UPDATE course_publication SET thumbnail_media_id = 'cover-fixture'`);
+    const fetchMock = stripeAnswers([200, 200, 200, 200]);
+    const demo = 'https://demo.example.com';
+    const keys = {
+      ...local,
+      STRIPE_SECRET_KEY: 'sk_test_fixture_only',
+      STRIPE_WEBHOOK_SECRET: webhookSecret,
+    };
+    const post = (overrides: Partial<Bindings>) =>
+      localRequest(
+        fixture,
+        '/api/public/courses/sample-course/checkout',
+        { method: 'POST', headers: { Origin: localOrigin } },
+        overrides,
+      );
+    expect((await post(keys)).status).toBe(200);
+    expect((await post({ ...keys, CHECKOUT_IMAGE_SITE_URL: demo })).status).toBe(200);
+    expect((await post({ ...keys, CHECKOUT_IMAGE_SITE_URL: 'not a url' })).status).toBe(200);
+    expect(
+      (await checkout(fixture, 'sample-course', { CHECKOUT_IMAGE_SITE_URL: demo })).status,
+    ).toBe(200);
+    const [none, borrowed, broken, live] = [0, 1, 2, 3].map(
+      (index) => stripeCall(fetchMock, index).form,
+    );
+    const image = 'line_items[0][price_data][product_data][images][0]';
+    expect(none!.has('branding_settings[icon][url]')).toBe(false);
+    expect(none!.has(image)).toBe(false);
+    expect(borrowed!.get('branding_settings[icon][url]')).toBe(`${demo}${shop.logo.appIcon192}`);
+    expect(borrowed!.get(image)).toBe(`${demo}/api/public/courses/sample-course/cover`);
+    expect(broken!.has('branding_settings[icon][url]')).toBe(false);
+    expect(live!.get('branding_settings[icon][url]')).toBe(`${origin}${shop.logo.appIcon192}`);
+  });
+
   it.each(['staging', 'production'])(
     'does not exist on %s, with or without Stripe',
     async (env) => {

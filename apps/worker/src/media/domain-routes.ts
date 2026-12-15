@@ -145,6 +145,15 @@ function requiredBinding(env: Bindings, name: keyof Bindings): string {
   return value.trim();
 }
 
+/** How long a clip link works: PLAYBACK_URL_TTL_SECONDS, 30 to 1,800 seconds (default 1,800). */
+export function playbackTtlSeconds(env: Pick<Bindings, 'PLAYBACK_URL_TTL_SECONDS'>): number {
+  const ttl = Number(env.PLAYBACK_URL_TTL_SECONDS ?? '1800');
+  if (!Number.isInteger(ttl) || ttl < 30 || ttl > 1_800) {
+    throw new AppError('MEDIA_TTL_INVALID', 'Playback URL lifetime is invalid', 500, 'invariant');
+  }
+  return ttl;
+}
+
 function storageConfig(env: Bindings): MediaStorageConfig {
   if (!env.MEDIA_MASTER || !env.MEDIA_DELIVERY) {
     throw new AppError(
@@ -154,10 +163,7 @@ function storageConfig(env: Bindings): MediaStorageConfig {
       'dependency',
     );
   }
-  const ttl = Number(env.PLAYBACK_URL_TTL_SECONDS ?? '1800');
-  if (!Number.isInteger(ttl) || ttl < 30 || ttl > 1_800) {
-    throw new AppError('MEDIA_TTL_INVALID', 'Playback URL lifetime is invalid', 500, 'invariant');
-  }
+  const ttl = playbackTtlSeconds(env);
   return {
     credentials: {
       accessKeyId: requiredBinding(env, 'R2_ACCESS_KEY_ID'),
@@ -345,15 +351,17 @@ async function localPlaybackGrant(
   object: Awaited<ReturnType<typeof findPlayableVideo>>,
 ) {
   boundImageBucket(context.env, object.bucket);
-  const ttl = 1_800;
+  // Same lifetime setting as the demo site, so a short one makes the old-link check quick.
+  const ttl = playbackTtlSeconds(context.env);
   const expiresAt = Date.now() + ttl * 1_000;
+  const refreshLeadSeconds = Math.max(60, Math.min(300, Math.floor(ttl / 4)));
   await recordMediaMetric(context.env.DB, 'PLAYBACK_AUTHORIZED');
   context.header('Cache-Control', 'private, no-store');
   return {
     contentLength: object.sizeBytes,
     expiresAt: new Date(expiresAt).toISOString(),
     mediaVersionId: object.versionId,
-    refreshAt: new Date(expiresAt - 300 * 1_000).toISOString(),
+    refreshAt: new Date(expiresAt - refreshLeadSeconds * 1_000).toISOString(),
     url: await localObjectUrl(context.env, {
       bucket: object.bucket,
       key: object.key,

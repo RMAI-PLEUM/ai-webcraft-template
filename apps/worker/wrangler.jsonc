@@ -17,6 +17,9 @@
         "AUTH_PASSWORD_ONLY_ENABLED": "true",
         "APP_NAME": "Course Shop (local)",
         "BETTER_AUTH_SECRET": "local-only-better-auth-secret-change-me-000000000",
+        // Filled in by `pnpm staging:setup`. Stripe cannot fetch pictures from this computer, so a
+        // local test payment page shows the demo site's logo and course pictures instead.
+        "CHECKOUT_IMAGE_SITE_URL": "",
         "DEV_PROVISION_KEY": "local-only-provision-key-change-me",
         "LOG_LEVEL": "debug",
         "MEDIA_DELIVERY_BUCKET": "course-shop-local-media-delivery",

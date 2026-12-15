@@ -128,11 +128,28 @@ export type ShopConfig = {
   /** BCP 47 locale for price formatting and Stripe Checkout language, e.g. "th-TH". */
   locale: string;
   /** Optional modules any template can show. */
-  features: { community: boolean };
+  features: {
+    community: boolean;
+    /**
+     * The certificates page (`/certificates`). Off unless set to true: certificates do not carry
+     * the learner's name yet, so a shop turns this on only when it means to offer them.
+     */
+    certificates?: boolean | undefined;
+  };
   /** The teacher shown by instructor-led templates. */
   instructor: { name: string; title: string; bio: string; portrait: string };
   /** Art and details per course slug. Courses without an entry use their uploaded cover. */
   courses: Record<string, CourseExtras>;
   email: { brandName: string; footer: string };
-  legal: { businessName: string; contactEmail: string; address: string; lastUpdated: string };
+  legal: {
+    businessName: string;
+    contactEmail: string;
+    address: string;
+    lastUpdated: string;
+    /**
+     * Set to true once the owner has written and read the terms and privacy pages themselves.
+     * Until then both pages say they are a sample from the template.
+     */
+    reviewed?: boolean | undefined;
+  };
 };
