@@ -453,8 +453,18 @@ export function HelpPage() {
 }
 
 /** ติดต่อเรา: the shop has no message inbox, so this page only offers the real email address. */
-export function ContactPage() {
-  const email = shop.legal.contactEmail;
+export function ContactPage({ email = shop.legal.contactEmail.trim() }: { email?: string }) {
+  if (!email)
+    return (
+      <SiteFrame className="kit-site-page">
+        <div className="kit-page kit-narrow">
+          <PageHead
+            title="ติดต่อเรา"
+            lead="ร้านกำลังเตรียมช่องทางติดต่อ แวะกลับมาดูหน้านี้อีกครั้งได้เลย"
+          />
+        </div>
+      </SiteFrame>
+    );
   return (
     <SiteFrame className="kit-site-page">
       <div className="kit-page kit-narrow">

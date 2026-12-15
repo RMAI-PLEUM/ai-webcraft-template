@@ -6,10 +6,13 @@
  *
  *   node scripts/import-class.mjs <folder> <slug> --local
  *   node scripts/import-class.mjs <folder> <slug> --staging <test site address>
+ *   node scripts/import-class.mjs <folder> <slug> --production <real shop address>
  *
  * <folder> holds `01 ข้อมูลคลาส/ข้อมูลทั้งคลาส.json`; every file it names is relative to <folder>.
  * Running it again updates the same class. The template's sample courses are only hidden from the
- * shop (set to unlisted), never deleted. The real shop is not a target of this command.
+ * shop (set to unlisted), never deleted. A remote site is changed only when the address typed after
+ * the flag is the one in wrangler.jsonc; the real shop must be online and have its owner account
+ * (`pnpm production:setup`). Ask the owner before filling the real shop: customers see it at once.
  */
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -24,6 +27,7 @@ import {
   sampleUuid,
   uploads,
 } from './sample-data/samples.mjs';
+import { PRODUCTION, STAGING, isPlaceholder } from './staging/lib.mjs';
 import { inspect } from './staging/setup.mjs';
 import * as project from './staging/wrangler.mjs';
 
@@ -269,20 +273,30 @@ const LOCAL = {
   filesBucket: 'course-shop-local-media-files',
 };
 
-async function stagingTarget(address) {
-  const { config, run, workerExists } = await inspect({
-    fetch: globalThis.fetch,
-    log: console.log,
-    project,
-    options: {},
-  });
-  const siteUrl = config.PUBLIC_APP_URL.replace(/\/$/, '');
-  if (!workerExists || siteUrl !== address?.replace(/\/$/, ''))
-    throw new Error(`The test site is ${siteUrl}; nothing was changed.`);
+/** The site to fill: online, and the address typed after the flag is the one in wrangler.jsonc. */
+export function confirmedSite({ config, workerExists }, address, place) {
+  const siteUrl = isPlaceholder(config.PUBLIC_APP_URL)
+    ? ''
+    : config.PUBLIC_APP_URL.replace(/\/$/, '');
+  const name = place.env === 'production' ? 'The real shop' : 'The test site';
+  if (!siteUrl || !workerExists)
+    throw new Error(`${name} is not online yet (${place.setup}); nothing was changed.`);
+  if (siteUrl !== (address ?? '').replace(/\/$/, ''))
+    throw new Error(`${name} is ${siteUrl}; nothing was changed.`);
+  return siteUrl;
+}
+
+async function remoteTarget(address, place) {
+  const context = await inspect(
+    { fetch: globalThis.fetch, log: console.log, project, options: {} },
+    place,
+  );
+  const siteUrl = confirmedSite(context, address, place);
+  const { config, run } = context;
   return {
     run,
     database: config.database_name,
-    env: 'staging',
+    env: place.env,
     flag: '--remote',
     siteUrl,
     deliveryBucket: config.MEDIA_DELIVERY_BUCKET,
@@ -291,10 +305,15 @@ async function stagingTarget(address) {
 }
 
 async function main([folder, slug, where, address]) {
-  if (!folder || !/^[a-z0-9-]+$/.test(slug ?? '') || !['--local', '--staging'].includes(where))
-    throw new Error('Usage: import-class.mjs <folder> <slug> --local | --staging <address>');
+  const places = { '--staging': STAGING, '--production': PRODUCTION };
+  if (!folder || !/^[a-z0-9-]+$/.test(slug ?? '') || !(where === '--local' || places[where]))
+    throw new Error(
+      'Usage: import-class.mjs <folder> <slug> --local | --staging <address> | --production <address>',
+    );
   const target =
-    where === '--local' ? { ...LOCAL, run: project.wrangler } : await stagingTarget(address);
+    where === '--local'
+      ? { ...LOCAL, run: project.wrangler }
+      : await remoteTarget(address, places[where]);
   const work = mkdtempSync(join(tmpdir(), 'course-shop-class-'));
   const run = async (args) => {
     const result = await target.run([...args, target.flag, '--env', target.env]);

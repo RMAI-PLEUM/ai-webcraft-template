@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
 import { describe, expect, it } from 'vitest';
 
-import { addSamples, readSamples, removeSamples } from './samples.mjs';
+import { addSamples, readSamples, remindSamples, removeSamples } from './samples.mjs';
 import { replaceFile } from './wrangler.mjs';
 
 const migrations = new URL('../../packages/db/migrations/', import.meta.url);
@@ -132,6 +132,47 @@ describe('the sample shop on the test site', () => {
     expect(left.some((key) => key.includes('c-coffee'))).toBe(false);
     expect(db.prepare(`SELECT id FROM entitlement WHERE id = 'bought'`).all()).toHaveLength(1);
     expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+  });
+
+  it('reminds the owner after a release only when samples sit next to their own course', async () => {
+    const { context, db, deps, logs } = testSite();
+    await addSamples(context, deps);
+    expect(await remindSamples(context, deps)).toBe(false);
+    db.exec(`INSERT INTO course (id,slug,title,status,visibility,created_at,updated_at)
+      SELECT 'mine','mine','My class','PUBLISHED',visibility,created_at,updated_at FROM course WHERE id = 'c-photo'`);
+    expect(await remindSamples(context, deps)).toBe(true);
+    expect(logs.at(-1)).toContain(`pnpm staging:samples remove --yes ${context.address}`);
+    await removeSamples(context, deps);
+    expect(await remindSamples(context, deps)).toBe(false);
+  });
+
+  it('removes samples bought while testing, also one an older version only hid', async () => {
+    const { context, db, deps } = testSite();
+    await addSamples(context, deps);
+    const right = (id: string, course: string, source: string, status: string) =>
+      `INSERT INTO entitlement (id,user_id,resource_type,resource_id,source_type,source_id,status,starts_at,granted_at,created_at,updated_at)
+      VALUES ('${id}','owner','COURSE','${course}','${source}','${id}-src','${status}','2030-01-01','2030-01-01','2030-01-01','2030-01-01');`;
+    db.exec(`${right('paid', 'c-voice', 'PURCHASE', 'ACTIVE')}
+      ${right('refunded', 'c-photo', 'PURCHASE', 'REVOKED')}
+      UPDATE course SET status = 'ARCHIVED', updated_at = '2030-01-01' WHERE id = 'c-photo';
+      ${right('given', 'c-coffee', 'MANUAL', 'ACTIVE')}
+      UPDATE course SET status = 'ARCHIVED', updated_at = '2030-01-01' WHERE id = 'c-coffee';`);
+    const found = await readSamples(context);
+    expect(found.remove.map(({ id }) => id)).toEqual(
+      expect.arrayContaining(['c-voice', 'c-photo']),
+    );
+    expect(found.hide.map(({ id }) => id)).toEqual(['c-coffee']);
+
+    await removeSamples(context, deps);
+    expect(db.prepare('SELECT id, status FROM course').all()).toEqual([
+      { id: 'c-coffee', status: 'ARCHIVED' },
+    ]);
+    expect(db.prepare('SELECT id FROM entitlement').all()).toEqual([{ id: 'given' }]);
+    expect(db.prepare('PRAGMA foreign_key_check').all()).toEqual([]);
+
+    db.exec(`UPDATE entitlement SET status = 'REVOKED' WHERE id = 'given'`);
+    await removeSamples(context, deps);
+    expect(db.prepare('SELECT id FROM course').all()).toEqual([]);
   });
 });
 

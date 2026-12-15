@@ -247,8 +247,13 @@ export function registerPaymentRoutes(app: Hono<AppEnvironment>): void {
       (course.thumbnailMediaId
         ? `/api/public/courses/${encodeURIComponent(course.slug)}/cover`
         : undefined);
-    const icon = publicImageUrl(brand.iconPath, config.publicAppUrl);
-    const product = publicImageUrl(cover, config.publicAppUrl);
+    // Stripe cannot fetch pictures from this computer, so the local shop borrows the demo site's.
+    const imageSite =
+      config.environment === 'local' && context.env.CHECKOUT_IMAGE_SITE_URL
+        ? context.env.CHECKOUT_IMAGE_SITE_URL
+        : config.publicAppUrl;
+    const icon = publicImageUrl(brand.iconPath, imageSite);
+    const product = publicImageUrl(cover, imageSite);
     let url: string;
     try {
       const order = {

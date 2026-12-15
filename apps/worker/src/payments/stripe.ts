@@ -126,7 +126,12 @@ export function publicImageUrl(
   siteUrl: URL | string,
 ): string | undefined {
   if (!path) return undefined;
-  const url = new URL(path, siteUrl);
+  let url: URL;
+  try {
+    url = new URL(path, siteUrl);
+  } catch {
+    return undefined;
+  }
   const local = /^(localhost|127\.|\[::1\]|10\.|192\.168\.)|\.(local|localhost|test)$/;
   return url.protocol === 'https:' && !local.test(url.hostname) ? url.href : undefined;
 }

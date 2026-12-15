@@ -16,6 +16,7 @@ import { MembersStudio } from './MembersStudio';
 import { MemberJoin } from './MemberJoin';
 import { LearnerEntryGate } from './LearnerEntryGate';
 import { CommunityPage } from './CommunityPage';
+import { shop } from '@lms/shop';
 import { communityEnabled, currentTheme, familyOf, themePreviewActive } from './shop-layout';
 import { familyKit } from './families';
 import {
@@ -115,10 +116,12 @@ function AppRoute() {
 }
 
 /** Signed-in learner pages that are not part of the course/classroom flow. */
-export function learnerSitePage(pathname: string) {
+export function learnerSitePage(pathname: string, config: Pick<typeof shop, 'features'> = shop) {
   if (pathname === '/my-courses') return <MyCoursesPage />;
   if (pathname === '/search') return <SearchPage />;
   if (pathname === '/saved') return <SavedPage />;
+  // Certificates carry no learner name yet: the page exists only when the shop turns it on.
+  if (config.features.certificates !== true) return null;
   if (pathname === '/certificates') return <CertificatesPage />;
   const certificate = /^\/certificates\/([a-zA-Z0-9][a-zA-Z0-9_-]*)\/?$/.exec(pathname);
   if (certificate) return <CertificatesPage slug={certificate[1]!} />;

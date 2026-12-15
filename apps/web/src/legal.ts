@@ -18,6 +18,11 @@ export type LegalDocument = {
 export const legalSampleNotice =
   'ข้อความในหน้านี้เป็นตัวอย่างทั่วไปจากเทมเพลต เจ้าของร้านต้องตรวจทานและแก้ไขให้ตรงกับธุรกิจของตนเอง และควรปรึกษาผู้เชี่ยวชาญด้านกฎหมายก่อนใช้งานจริง';
 
+/** The sample notice stays until the owner sets `legal.reviewed` to true in shop.config.json. */
+export function legalSampleNoticeShown(config: Pick<ShopConfig, 'legal'> = shop): boolean {
+  return config.legal.reviewed !== true;
+}
+
 export function legalPublicKind(path: string): LegalDocumentKind | null {
   if (path === '/privacy') return 'privacy';
   if (path === '/terms') return 'terms';
@@ -37,10 +42,16 @@ export function legalEffectiveDate(config: Pick<ShopConfig, 'legal' | 'locale'> 
 export function buildLegalDocuments(
   config: Pick<ShopConfig, 'legal'> = shop,
 ): Record<LegalDocumentKind, LegalDocument> {
-  const { businessName, contactEmail, address } = config.legal;
-  const contact = address.trim()
-    ? `ติดต่อ ${businessName} ได้ที่อีเมล ${contactEmail} หรือที่อยู่ ${address.trim()}`
-    : `ติดต่อ ${businessName} ได้ที่อีเมล ${contactEmail}`;
+  const { businessName, address } = config.legal;
+  const email = config.legal.contactEmail.trim();
+  // Without an email the pages point to the channels the shop lists on its contact page.
+  const contactEmail = email || 'ช่องทางในหน้าติดต่อเรา';
+  const where = [email && `อีเมล ${email}`, address.trim() && `ที่อยู่ ${address.trim()}`]
+    .filter(Boolean)
+    .join(' หรือ');
+  const contact = where
+    ? `ติดต่อ ${businessName} ได้ที่${where}`
+    : `ติดต่อ ${businessName} ได้ทางช่องทางในหน้าติดต่อเรา`;
   return {
     privacy: {
       title: 'นโยบายความเป็นส่วนตัว',

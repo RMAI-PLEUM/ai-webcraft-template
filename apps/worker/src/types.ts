@@ -8,6 +8,11 @@ export interface Bindings extends RuntimeConfigInput {
   APP_NAME: string;
   ASSETS?: Fetcher;
   BETTER_AUTH_SECRET: string;
+  /**
+   * Local only: a public copy of this shop (usually the demo site) whose logo and course
+   * pictures Stripe's payment page may show. Stripe cannot fetch them from this computer.
+   */
+  CHECKOUT_IMAGE_SITE_URL?: string;
   DB: D1Database;
   DEV_PROVISION_KEY?: string;
   FREE_REGISTRATION_ENABLED?: string;

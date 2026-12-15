@@ -3,7 +3,13 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { shop } from '@lms/shop';
 import { LegalPage } from './LegalPage';
-import { buildLegalDocuments, legalDocuments, legalPublicKind, legalSampleNotice } from './legal';
+import {
+  buildLegalDocuments,
+  legalDocuments,
+  legalPublicKind,
+  legalSampleNotice,
+  legalSampleNoticeShown,
+} from './legal';
 
 describe('shop legal pages', () => {
   it('routes only the exact public legal paths', () => {
@@ -24,6 +30,26 @@ describe('shop legal pages', () => {
       expect(html).toContain(`id="${section.id}"`);
       expect(html).toContain(`href="#${section.id}"`);
     }
+  });
+
+  it('points to the contact page when the shop has no email yet', () => {
+    const legal = { ...shop.legal, contactEmail: '', address: '' };
+    const text = JSON.stringify(buildLegalDocuments({ legal }));
+    expect(text).toContain('ช่องทางในหน้าติดต่อเรา');
+    expect(text).not.toContain('อีเมล ,');
+    expect(text).not.toContain('@');
+  });
+
+  it('drops the sample notice only once the owner marks the pages as reviewed', () => {
+    const legal = { ...shop.legal, reviewed: undefined };
+    expect(legalSampleNoticeShown({ legal })).toBe(true);
+    expect(legalSampleNoticeShown({ legal: { ...legal, reviewed: false } })).toBe(true);
+    expect(legalSampleNoticeShown({ legal: { ...legal, reviewed: true } })).toBe(false);
+    const html = renderToStaticMarkup(
+      createElement(LegalPage, { kind: 'terms', showSampleNotice: false }),
+    );
+    expect(html).not.toContain('legal-draft-note');
+    expect(html).toContain(shop.legal.businessName);
   });
 
   it('fills business details and includes the address only when one is configured', () => {

@@ -107,11 +107,24 @@ describe('pnpm staging:setup', () => {
     const world = fakeWorld();
     await setUp(world);
     const changed = world.config.split('\n').filter((line, i) => line !== named.split('\n')[i]);
-    expect(changed).toHaveLength(6);
+    expect(changed).toHaveLength(7);
+    // The one local line: Stripe shows the demo site's pictures on a local test payment page.
+    expect(world.config.split('"staging": {')[0]).toContain(
+      `"CHECKOUT_IMAGE_SITE_URL": "${ADDRESS}"`,
+    );
     expect(world.config.split('"production": {')[1]).toBe(named.split('"production": {')[1]);
     for (const command of world.commands)
       if (command.includes('--env')) expect(command[command.indexOf('--env') + 1]).toBe('staging');
     expect(JSON.stringify([world.calls, world.commands])).not.toContain('course-shop-production');
+  });
+
+  it('still finishes for a shop whose wrangler.jsonc has no local picture setting', async () => {
+    const older = named.replace(/\n\s*"CHECKOUT_IMAGE_SITE_URL": "",/, '');
+    expect(older).not.toBe(named);
+    const world = fakeWorld(older);
+    await setUp(world);
+    expect(world.config).not.toContain('CHECKOUT_IMAGE_SITE_URL');
+    expect(readStaging(world.config).PUBLIC_APP_URL).toBe(ADDRESS);
   });
 
   it('continues where it stopped and keeps the sign-in secret', async () => {
