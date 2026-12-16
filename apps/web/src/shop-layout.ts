@@ -53,6 +53,18 @@ export function themePreviewActive(): boolean {
   return previewThemeCode(window.location?.search ?? '', sessionStore(), true) !== null;
 }
 
+/** Pages opened from a one-time account link: set a password, or reset it. */
+const ACCOUNT_LINK_PAGES = new Set(['/activate', '/reset-password']);
+
+/**
+ * A set-password link opened in a tab that was previewing a template (`?theme=`) would be sent to
+ * the home page, because the preview browses as the sample student and skips account pages. On a
+ * local shop the link wins and the preview ends for that tab. The public demo keeps its own rules.
+ */
+export function accountLinkEndsPreview(pathname: string, demoBuild: boolean): boolean {
+  return !demoBuild && ACCOUNT_LINK_PAGES.has(pathname);
+}
+
 /** Ends a template preview for this tab: the shop's own theme and real sign-in again. */
 export function endThemePreview(): void {
   sessionStore()?.removeItem(PREVIEW_KEY);

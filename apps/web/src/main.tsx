@@ -5,6 +5,7 @@ import { shop } from '@lms/shop';
 import { App } from './App';
 import { templateTheme, ThemeProvider } from './Theme';
 import { applyShopTheme } from './shop-theme';
+import { accountLinkEndsPreview, endThemePreview } from './shop-layout';
 import '@fontsource-variable/noto-sans-thai/wght.css';
 import './styles.css';
 import './classroom.css';
@@ -24,6 +25,10 @@ if (!root) {
   throw new Error('Root element was not found');
 }
 
+// A set-password link must open its own page, even in a tab that was previewing a template.
+if (import.meta.env.DEV && accountLinkEndsPreview(window.location.pathname, __LMS_DEMO__)) {
+  endThemePreview();
+}
 document.documentElement.dataset.theme = templateTheme();
 document.documentElement.dataset.lmsNext = 'true';
 applyShopTheme();
