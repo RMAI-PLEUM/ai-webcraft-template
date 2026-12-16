@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { DemoCheckout, demoCheckoutSlug } from './DemoCheckout';
 import { demoRedirect, readOnlyNotice, startDemoSession } from './demo-preview';
+import { accountLinkEndsPreview, previewThemeCode } from './shop-layout';
 
 describe('local template preview', () => {
   it('signs in through the local demo route without sending any credential', async () => {
@@ -32,6 +33,31 @@ describe('local template preview', () => {
     expect(demoRedirect('/login', '?next=%2F%2Fevil.example%2Fcommunity')).toBe('/');
     expect(demoRedirect('/activate', '')).toBe('/');
     expect(demoRedirect('/courses/voice-over', '')).toBeNull();
+  });
+
+  it('lets a set-password link end a local template preview instead of going home', () => {
+    expect(accountLinkEndsPreview('/activate', false)).toBe(true);
+    expect(accountLinkEndsPreview('/reset-password', false)).toBe(true);
+    expect(accountLinkEndsPreview('/login', false)).toBe(false);
+    expect(accountLinkEndsPreview('/courses/voice-over', false)).toBe(false);
+    // The public demo build keeps skipping account pages.
+    expect(accountLinkEndsPreview('/activate', true)).toBe(false);
+    // Ending the preview clears what the tab remembered, so the gate no longer applies.
+    const store = new Map<string, string>();
+    const storage = {
+      getItem: (key: string) => store.get(key) ?? null,
+      setItem: (key: string, value: string) => void store.set(key, value),
+      removeItem: (key: string) => void store.delete(key),
+    };
+    expect(previewThemeCode('?theme=F1', storage, true)).toBe('F1');
+    expect(previewThemeCode('', storage, true)).toBe('F1');
+    storage.removeItem('lms-theme-preview');
+    expect(previewThemeCode('', storage, true)).toBeNull();
+    const main = readFileSync('apps/web/src/main.tsx', 'utf8');
+    expect(main).toMatch(
+      /accountLinkEndsPreview\(window\.location\.pathname, __LMS_DEMO__\)\)\s*\{\s*endThemePreview\(\);/,
+    );
+    expect(main.indexOf('endThemePreview();')).toBeLessThan(main.indexOf('templateTheme()'));
   });
 
   it('only loads the preview code in dev builds and the separate demo build', () => {
